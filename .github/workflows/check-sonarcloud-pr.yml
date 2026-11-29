@@ -43,12 +43,17 @@ jobs:
 
       - name: Build and analyze (PR)
         env:
+          env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: >
-          mvn 
-          -Dsonar.scm.revision=${{ github.event.workflow_run.head_sha }} 
-          -Dsonar.pullrequest.key=${{ github.event.pull_request.number }} 
-          -Dsonar.pullrequest.branch=${{ github.event.pull_request.head.ref }} 
-          -Dsonar.pullrequest.base=${{ github.event.pull_request.base.ref }} 
+          mvn
+          -Dsonar.scm.revision="$HEAD_SHA"
+          -Dsonar.pullrequest.key="$PR_NUMBER"
+          -Dsonar.pullrequest.branch="$PR_HEAD_REF"
+          -Dsonar.pullrequest.base="$PR_BASE_REF"
           -U -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
