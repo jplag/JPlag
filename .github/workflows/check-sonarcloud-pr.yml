@@ -1,7 +1,8 @@
 name: SonarCloud Scan PR
 
 on:
-  push:
+  pull_request:
+    types: [opened, synchronize, reopened]
     paths:
       - ".github/workflows/check-sonarcloud-pr.yml"
       - "**/pom.xml"
