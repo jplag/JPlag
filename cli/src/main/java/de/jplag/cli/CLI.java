@@ -126,7 +126,7 @@ public final class CLI {
     public Path runJPlag() throws ExitException, IOException {
         Path target = Path.of(getWritableFileName()).toAbsolutePath();
 
-        JPlagOptionsBuilder optionsBuilder = new JPlagOptionsBuilder(this.inputHandler, toCloseAfterRun);
+        JPlagOptionsBuilder optionsBuilder = new JPlagOptionsBuilder(this.inputHandler, toCloseAfterRun::add);
         JPlagOptions options = optionsBuilder.buildOptions();
         JPlagResult result = JPlagRunner.runJPlag(options);
 

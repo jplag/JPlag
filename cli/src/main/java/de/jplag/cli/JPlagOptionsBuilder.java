@@ -10,6 +10,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import org.slf4j.Logger;
@@ -33,16 +34,16 @@ public class JPlagOptionsBuilder {
     private final CliInputHandler cliInputHandler;
     private final CliOptions cliOptions;
 
-    private final List<AutoCloseable> closeableCollector;
+    private final Consumer<AutoCloseable> registerCloseable;
 
     /**
      * @param cliInputHandler The cli handler containing the parsed cli options.
-     * @param closeableCollector A collector for closeables that have to be handled after the cli run
+     * @param registerCloseable A consumer for closeables that have to be handled after the cli run
      */
-    public JPlagOptionsBuilder(CliInputHandler cliInputHandler, List<AutoCloseable> closeableCollector) {
+    public JPlagOptionsBuilder(CliInputHandler cliInputHandler, Consumer<AutoCloseable> registerCloseable) {
         this.cliInputHandler = cliInputHandler;
         this.cliOptions = this.cliInputHandler.getCliOptions();
-        this.closeableCollector = closeableCollector;
+        this.registerCloseable = registerCloseable;
     }
 
     /**
@@ -74,7 +75,7 @@ public class JPlagOptionsBuilder {
             if (dir.isFile() && dir.getName().endsWith(".zip")) {
                 try {
                     FileSystem fileSystem = FileSystems.newFileSystem(dir.toPath());
-                    closeableCollector.add(fileSystem);
+                    registerCloseable.accept(fileSystem);
                     Path root = fileSystem.getRootDirectories().iterator().next();
                     try (Stream<Path> childStream = Files.list(root)) {
                         List<Path> children = childStream.toList();
