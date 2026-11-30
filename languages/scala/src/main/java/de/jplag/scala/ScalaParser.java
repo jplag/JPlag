@@ -66,15 +66,13 @@ import static de.jplag.scala.ScalaTokenType.WHILE_BODY_BEGIN;
 import static de.jplag.scala.ScalaTokenType.WHILE_BODY_END;
 import static de.jplag.scala.ScalaTokenType.YIELD;
 
-import java.io.File;
-import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 import de.jplag.ParsingException;
 import de.jplag.Token;
-import de.jplag.util.FileUtils;
 
 import scala.Option;
 import scala.Some;
@@ -111,7 +109,7 @@ public class ScalaParser {
             "-=", "*=", "/=", "%=", "**=", "<<=", ">>=", ">>>=", "&=", "^=", "|=", "&", "|", "^", "<<", ">>", "~", ">>>", "++", "::", ":::", "<:",
             ">:", "#");
 
-    private File currentFile;
+    private Path currentFile;
     private List<Token> tokens;
 
     private void handleDefinitionPattern(Pat pattern, Option<Term> optionalValue) {
@@ -407,9 +405,9 @@ public class ScalaParser {
      * @return The list of tokens
      * @throws ParsingException If the parsing fails
      */
-    public List<Token> parse(Set<File> files) throws ParsingException {
+    public List<Token> parse(Set<Path> files) throws ParsingException {
         this.tokens = new ArrayList<>();
-        for (File file : files) {
+        for (Path file : files) {
             parseFile(file);
         }
         return tokens;
@@ -420,29 +418,24 @@ public class ScalaParser {
      * @param file The file to parse
      * @throws ParsingException If the parsing fails
      */
-    private void parseFile(File file) throws ParsingException {
+    private void parseFile(Path file) {
         currentFile = file;
 
-        try {
-            String text = FileUtils.readFileContent(file, true);
-            Input.VirtualFile input = new Input.VirtualFile(file.getPath(), text);
-            Source source = new MyApi().parse(input);
-            visit(source);
-            tokens.add(Token.fileEnd(file));
-        } catch (IOException e) {
-            throw new ParsingException(file, e);
-        }
+        Input input = Input.nioPathToInput().apply(file);
+        Source source = new MyApi().parse(input);
+        visit(source);
+        tokens.add(Token.fileEnd(file));
     }
 
     /**
      * Wrapper to call the scala methods from java.
      */
     private static class MyApi implements Api {
-        public Source parse(Input.VirtualFile virtualFile) {
+        public Source parse(Input virtualFile) {
             // All the casts are necessary to make the java compiler accept this line. There is no way to make this more concise, as
             // it is a scala method
             return new XtensionParseInputLike<>(virtualFile)
-                    .parse((Convert<Input.VirtualFile, Input>) (Object) Convert.trivial(), Parse.parseSource(), Dialect.current()).get();
+                    .parse((Convert<Input, Input>) (Object) Convert.trivial(), Parse.parseSource(), Dialect.current()).get();
         }
     }
 

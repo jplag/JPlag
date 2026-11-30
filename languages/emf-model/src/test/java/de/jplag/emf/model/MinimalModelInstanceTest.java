@@ -4,10 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
-import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 
@@ -21,6 +20,7 @@ import org.slf4j.LoggerFactory;
 import de.jplag.Token;
 import de.jplag.TokenPrinterUtils;
 import de.jplag.testutils.FileUtil;
+import de.jplag.util.PathUtils;
 
 class MinimalModelInstanceTest {
     private final Logger logger = LoggerFactory.getLogger(MinimalModelInstanceTest.class);
@@ -30,28 +30,24 @@ class MinimalModelInstanceTest {
     private static final String[] TEST_SUBJECTS = {"bookStore.xml", "bookStore2.xml"};
 
     private EmfModelLanguage language;
-    private File baseDirectory;
     private EmfLanguageOptions options;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws IOException {
         language = new EmfModelLanguage();
         options = (EmfLanguageOptions) language.getOptions();
-        baseDirectory = BASE_PATH.toFile();
-        FileUtil.assertDirectory(baseDirectory, TEST_SUBJECTS);
+        FileUtil.assertDirectory(BASE_PATH, TEST_SUBJECTS);
     }
 
     @Test
     @DisplayName("Test tokens extracted from generated example instances")
-    void testBookStoreInstances() {
-        File baseFile = new File(BASE_PATH.toString());
-        List<File> baseFiles = new ArrayList<>(Arrays.asList(baseFile.listFiles()));
+    void testBookStoreInstances() throws IOException {
+        List<Path> baseFiles = Files.list(BASE_PATH).toList();
         options.getMetamodelPathOption().setValue(METAMODEL_PATH.toString());
         assertDoesNotThrow(() -> {
             List<Token> tokens = language.parse(new HashSet<>(baseFiles), true);
             assertNotEquals(0, tokens.size());
-            logger.debug(
-                    TokenPrinterUtils.printTokensByFile(tokens, file -> new File(file.getAbsolutePath() + EmfModelLanguage.VIEW_FILE_EXTENSION)));
+            logger.debug(TokenPrinterUtils.printTokensByFile(tokens, file -> PathUtils.appendSuffix(file, EmfModelLanguage.VIEW_FILE_EXTENSION)));
             logger.info("Parsed tokens: {}", tokens);
             assertEquals(7, tokens.size());
         });
@@ -59,7 +55,7 @@ class MinimalModelInstanceTest {
 
     @AfterEach
     void tearDown() {
-        FileUtil.clearFiles(new File(BASE_PATH.toString()), EmfModelLanguage.VIEW_FILE_EXTENSION);
+        FileUtil.clearFiles(BASE_PATH, EmfModelLanguage.VIEW_FILE_EXTENSION);
     }
 
 }

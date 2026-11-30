@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertIterableEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -36,7 +36,6 @@ import de.jplag.options.JPlagOptions;
  */
 class MatchMergingTest extends TestBase {
     private final JPlagOptions options;
-    private List<Match> matches;
     private List<JPlagComparison> comparisonsBefore;
     private List<JPlagComparison> comparisonsAfter;
     private final LongestCommonSubsequenceSearch comparisonStrategy;
@@ -96,7 +95,7 @@ class MatchMergingTest extends TestBase {
 
     private void checkMatchLength(Function<JPlagComparison, List<Match>> matchFunction, int threshold, List<JPlagComparison> comparisons) {
         for (JPlagComparison comparison : comparisons) {
-            matches = matchFunction.apply(comparison);
+            List<Match> matches = matchFunction.apply(comparison);
             for (Match match : matches) {
                 assertTrue(match.lengthOfFirst() >= threshold);
                 assertTrue(match.lengthOfSecond() >= threshold);
@@ -241,9 +240,10 @@ class MatchMergingTest extends TestBase {
     }
 
     private void verifyTokensFromSingleFile(List<Token> tokens) {
-        List<File> files = tokens.stream().map(Token::getFile).toList();
-        for (File file : files) {
-            assertEquals(files.getFirst(), file, "Two different files in token sequence: " + files.getFirst().getName() + " and " + file.getName());
+        List<Path> files = tokens.stream().map(Token::getFile).toList();
+        for (Path file : files) {
+            assertEquals(files.getFirst(), file,
+                    "Two different files in token sequence: " + files.getFirst().getFileName() + " and " + file.getFileName());
         }
     }
 
