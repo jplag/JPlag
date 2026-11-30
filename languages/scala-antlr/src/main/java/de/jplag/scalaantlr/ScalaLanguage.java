@@ -22,12 +22,12 @@ public class ScalaLanguage implements Language {
 
     @Override
     public String getName() {
-        return "scala2";
+        return "Scala (ANTLR-based language module)";
     }
 
     @Override
     public String getIdentifier() {
-        return "scalaantlr";
+        return "scala-antlr";
     }
 
     @Override
