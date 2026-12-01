@@ -2,9 +2,10 @@ package de.jplag.merging;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertIterableEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -13,6 +14,8 @@ import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import de.jplag.JPlagComparison;
 import de.jplag.JPlagResult;
@@ -27,17 +30,19 @@ import de.jplag.comparison.LongestCommonSubsequenceSearch;
 import de.jplag.exceptions.ComparisonException;
 import de.jplag.exceptions.ExitException;
 import de.jplag.options.JPlagOptions;
+import de.jplag.optionsWithHelper.ParsingOptionsWith;
 
 /**
  * Tests for the subsequence match merging mechanism implemented in {@link MatchMerging}.
  */
 class MatchMergingTest extends TestBase {
     private final JPlagOptions options;
-    private List<Match> matches;
     private List<JPlagComparison> comparisonsBefore;
     private List<JPlagComparison> comparisonsAfter;
     private final LongestCommonSubsequenceSearch comparisonStrategy;
     private final SubmissionSet submissionSet;
+    private final Submission leftSubmission;
+    private final Submission rightSubmission;
     private static final int MINIMUM_NEIGHBOR_LENGTH = 1;
     private static final int MAXIMUM_GAP_SIZE = 10;
     private static final int MINIMUM_REQUIRED_MERGES = 0;
@@ -46,10 +51,18 @@ class MatchMergingTest extends TestBase {
         MergingOptions mergingOptions = new MergingOptions(true, MINIMUM_NEIGHBOR_LENGTH, MAXIMUM_GAP_SIZE, MINIMUM_REQUIRED_MERGES);
         options = getDefaultOptions("merging").withMergingOptions(mergingOptions);
 
-        SubmissionSetBuilder builder = new SubmissionSetBuilder(options);
+        SubmissionSetBuilder builder = new SubmissionSetBuilder(options.submissionFileOptions());
         submissionSet = builder.buildSubmissionSet();
+        submissionSet.parse(options.parsingOptions());
 
         comparisonStrategy = new LongestCommonSubsequenceSearch(options);
+
+        // Largest two single-file submissions provide token lists big enough for hand-built match indices; token content is
+        // never inspected.
+        List<Submission> singleFileSubmissions = submissionSet.getSubmissions().stream().filter(submission -> submission.getParsedFiles().size() == 1)
+                .sorted(Comparator.comparingInt(Submission::getNumberOfTokens).reversed().thenComparing(Submission::getName)).toList();
+        leftSubmission = singleFileSubmissions.get(0);
+        rightSubmission = singleFileSubmissions.get(1);
     }
 
     @BeforeEach
@@ -57,7 +70,7 @@ class MatchMergingTest extends TestBase {
         JPlagResult result = comparisonStrategy.compareSubmissions(submissionSet);
         comparisonsBefore = new ArrayList<>(result.getAllComparisons());
 
-        result = new MatchMerging(options).mergeMatchesOf(result);
+        result = new MatchMerging(options.mergingOptions(), options.parsingOptions()).mergeMatchesOf(result);
         comparisonsAfter = new ArrayList<>(result.getAllComparisons());
 
         comparisonsBefore.sort(Comparator.comparing(Object::toString));
@@ -67,13 +80,13 @@ class MatchMergingTest extends TestBase {
     @Test
     @DisplayName("Test if merged matches exceed the minimum token match threshold.")
     void testBufferRemoval() {
-        checkMatchLength(JPlagComparison::matches, options.minimumTokenMatch(), comparisonsAfter);
+        checkMatchLength(JPlagComparison::matches, options.parsingOptions().minimumTokenMatch(), comparisonsAfter);
     }
 
     @Test
     @DisplayName("Test if original matches exceed the minimum token match threshold.")
     void testGSTMatches() {
-        checkMatchLength(JPlagComparison::matches, options.minimumTokenMatch(), comparisonsBefore);
+        checkMatchLength(JPlagComparison::matches, options.parsingOptions().minimumTokenMatch(), comparisonsBefore);
     }
 
     @Test
@@ -84,7 +97,7 @@ class MatchMergingTest extends TestBase {
 
     private void checkMatchLength(Function<JPlagComparison, List<Match>> matchFunction, int threshold, List<JPlagComparison> comparisons) {
         for (JPlagComparison comparison : comparisons) {
-            matches = matchFunction.apply(comparison);
+            List<Match> matches = matchFunction.apply(comparison);
             for (Match match : matches) {
                 assertTrue(match.lengthOfFirst() >= threshold);
                 assertTrue(match.lengthOfSecond() >= threshold);
@@ -174,7 +187,7 @@ class MatchMergingTest extends TestBase {
     @Test
     @DisplayName("Test minimal requires merges with default parameters.")
     void testMinimalRequiredMerges() throws ExitException {
-        JPlagResult result = runJPlag("merging", it -> it.withMergingOptions(new MergingOptions().withEnabled(true)));
+        JPlagResult result = runJPlag("merging", it -> it.withMergingOptions(new MergingOptions(true)));
         List<Integer> matchedTokens = result.getAllComparisons().stream().map(JPlagComparison::getNumberOfMatchedTokens).toList();
         List<Double> similarities = result.getAllComparisons().stream().map(JPlagComparison::similarity).toList();
 
@@ -194,8 +207,10 @@ class MatchMergingTest extends TestBase {
     void testFileBoundaries() throws ExitException {
         MergingOptions mergingOptions = new MergingOptions(true, MINIMUM_NEIGHBOR_LENGTH, MAXIMUM_GAP_SIZE, MINIMUM_REQUIRED_MERGES);
         JPlagOptions customOptions = getDefaultOptions("crossFile").withMergingOptions(mergingOptions);
-        SubmissionSetBuilder builder = new SubmissionSetBuilder(customOptions);
+        SubmissionSetBuilder builder = new SubmissionSetBuilder(customOptions.submissionFileOptions());
         SubmissionSet submissions = builder.buildSubmissionSet();
+        submissions.parse(options.parsingOptions());
+        submissionSet.parse(options.parsingOptions());
         LongestCommonSubsequenceSearch search = new LongestCommonSubsequenceSearch(customOptions);
         JPlagResult result = search.compareSubmissions(submissions);
 
@@ -206,7 +221,7 @@ class MatchMergingTest extends TestBase {
 
         checkForCrossFileMatches(comparison, comparison.matches());
 
-        JPlagResult mergedResult = new MatchMerging(customOptions).mergeMatchesOf(result);
+        JPlagResult mergedResult = new MatchMerging(customOptions.mergingOptions(), customOptions.parsingOptions()).mergeMatchesOf(result);
         JPlagComparison mergedComparison = mergedResult.getAllComparisons().getFirst();
 
         assertEquals(2, mergedResult.getNumberOfSubmissions());
@@ -229,10 +244,67 @@ class MatchMergingTest extends TestBase {
     }
 
     private void verifyTokensFromSingleFile(List<Token> tokens) {
-        List<File> files = tokens.stream().map(Token::getFile).toList();
-        for (File file : files) {
-            assertEquals(files.getFirst(), file, "Two different files in token sequence: " + files.getFirst().getName() + " and " + file.getName());
+        List<Path> files = tokens.stream().map(Token::getFile).toList();
+        for (Path file : files) {
+            assertEquals(files.getFirst(), file,
+                    "Two different files in token sequence: " + files.getFirst().getFileName() + " and " + file.getFileName());
         }
+    }
+
+    @DisplayName("Neighbors merge iff the average gap does not exceed the maximum gap size.")
+    @ParameterizedTest(name = "gap of 5, maximumGapSize={0} -> {1} match(es)")
+    @CsvSource({"4, 2", "5, 1", "6, 1"})
+    void testGapSizeBoundary(int maximumGapSize, int expectedMatchCount) {
+        // Two length-3 matches separated by a symmetric gap of 5 tokens.
+        List<Match> handBuiltMatches = List.of(new Match(0, 0, 3, 3), new Match(8, 8, 3, 3));
+        List<Match> merged = mergeHandBuilt(new MergingOptions(true, 1, maximumGapSize, 0), handBuiltMatches);
+        assertEquals(expectedMatchCount, merged.size());
+    }
+
+    @Test
+    @DisplayName("Matches whose order differs between the two submissions are not neighbors and are not merged.")
+    void testReorderedMatchesAreNotMerged() {
+        // Matches in opposite order: A then B on the left, B then A on the right.
+        Match matchA = new Match(0, 8, 3, 3);
+        Match matchB = new Match(4, 0, 3, 3);
+        List<Match> merged = mergeHandBuilt(new MergingOptions(true, 1, 10, 0), List.of(matchA, matchB));
+
+        List<Match> sortedResult = merged.stream().sorted(Comparator.comparingInt(Match::startOfFirst)).toList();
+        assertIterableEquals(List.of(matchA, matchB), sortedResult, "Reordered matches must remain unmerged");
+    }
+
+    @DisplayName("A comparison is only rewritten when the number of merges reaches minimumRequiredMerges.")
+    @ParameterizedTest(name = "{0} contiguous matches, minimumRequiredMerges=3 -> {1} match(es)")
+    @CsvSource({"4, 1", "3, 3"})
+    void testMinimumRequiredMergesBoundary(int chainLength, int expectedMatchCount) {
+        // A chain of N contiguous length-2 matches produces N-1 merges. Threshold=3: needs chain of 4 to rewrite.
+        List<Match> handBuiltMatches = new ArrayList<>();
+        for (int i = 0; i < chainLength; i++) {
+            handBuiltMatches.add(new Match(2 * i, 2 * i, 2, 2));
+        }
+        List<Match> merged = mergeHandBuilt(new MergingOptions(true, 1, 6, 3), handBuiltMatches);
+        assertEquals(expectedMatchCount, merged.size());
+    }
+
+    @Test
+    @DisplayName("An insertion on one side produces an asymmetric merged match that subsumes the gap per side.")
+    void testAsymmetricGapMerge() {
+        // No gap on the left, four inserted tokens on the right: average gap 2, so the matches merge.
+        List<Match> handBuiltMatches = List.of(new Match(0, 0, 3, 3), new Match(3, 7, 3, 3));
+        List<Match> merged = mergeHandBuilt(new MergingOptions(true, 1, 6, 0), handBuiltMatches);
+
+        assertEquals(1, merged.size());
+        Match mergedMatch = merged.getFirst();
+        assertEquals(new Match(0, 0, 6, 10), mergedMatch);
+        assertNotEquals(mergedMatch.lengthOfFirst(), mergedMatch.lengthOfSecond(), "The merged match must keep asymmetric side lengths");
+    }
+
+    private List<Match> mergeHandBuilt(MergingOptions mergingOptions, List<Match> handBuiltMatches) {
+        JPlagOptions unitOptions = ParsingOptionsWith.minimumTokenMatch(options, 1).withMergingOptions(mergingOptions);
+        JPlagComparison comparison = new JPlagComparison(leftSubmission, rightSubmission, new ArrayList<>(handBuiltMatches), new ArrayList<>());
+        JPlagResult result = new JPlagResult(List.of(comparison), submissionSet, 0L, 0L, unitOptions);
+        return new MatchMerging(unitOptions.mergingOptions(), unitOptions.parsingOptions()).mergeMatchesOf(result).getAllComparisons().getFirst()
+                .matches();
     }
 
     private static JPlagComparison findComparison(List<JPlagComparison> comparisons, String firstName, String secondName) {

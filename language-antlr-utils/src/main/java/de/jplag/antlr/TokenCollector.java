@@ -1,6 +1,6 @@
 package de.jplag.antlr;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -23,7 +23,7 @@ public class TokenCollector {
 
     private final List<Token> collected;
     private final boolean extractsSemantics;
-    private File file;
+    private Path file;
 
     /**
      * @param extractsSemantics If semantics are extracted
@@ -70,7 +70,7 @@ public class TokenCollector {
         addToken(token);
     }
 
-    void enterFile(File newFile) {
+    void enterFile(Path newFile) {
         this.file = newFile;
     }
 
@@ -85,7 +85,7 @@ public class TokenCollector {
 
     private int calculateEndLineNumber(org.antlr.v4.runtime.Token token) {
         String[] lines = token.getText().split("\n", -1);
-        if (lines.length > 1 && lines[lines.length - 1].length() == 0) { // Ends on linebreak
+        if (lines.length > 1 && lines[lines.length - 1].isEmpty()) { // Ends on linebreak
             lines = Arrays.copyOf(lines, lines.length - 1);
         }
 
@@ -94,17 +94,23 @@ public class TokenCollector {
 
     private int calculateEndColumnNumber(org.antlr.v4.runtime.Token token) {
         String[] lines = token.getText().split("\n", -1);
-        if (lines.length > 1 && lines[lines.length - 1].length() == 0) { // Ends on linebreak
+        if (lines.length > 1 && lines[lines.length - 1].isEmpty()) { // Ends on linebreak
             lines = Arrays.copyOf(lines, lines.length - 1);
         }
 
-        if (lines.length == 1) {
-            if (lines[0].length() == 0) {
-                return token.getCharPositionInLine() + 1;
+        switch (lines.length) {
+            case 0 -> { // This case should not be possible, since {@link String#split(String, int)} with limit -1 returns at least one element
+                return 0;
             }
-            return token.getCharPositionInLine() + lines[0].length();
-        } else {
-            return lines[lines.length - 1].length() + 1;
+            case 1 -> {
+                if (lines[0].isEmpty()) {
+                    return token.getCharPositionInLine() + 1;
+                }
+                return token.getCharPositionInLine() + lines[0].length();
+            }
+            default -> {
+                return lines[lines.length - 1].length() + 1;
+            }
         }
     }
 }

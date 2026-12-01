@@ -29,11 +29,12 @@ public final class FrequencyAnalysis {
         FrequencyAnalysisStrategy strategy = options.frequencyStrategy();
         strategy.processMatches(comparisons);
         MatchFrequencyEvaluator matchWeighting = new MatchFrequencyEvaluator(strategy);
-        Map<List<TokenType>, Double> matchFrequency = matchWeighting.weightAllComparisons(comparisons);
+        Map<List<TokenType>, Double> matchFrequency = matchWeighting.calculateMatchWeights();
         MatchFrequencyWeighting similarity = new MatchFrequencyWeighting(options.weightingFunction(), matchFrequency);
         List<JPlagComparison> weightedComparisons = comparisons.parallelStream()
                 .map(comparison -> similarity.weightedComparisonSimilarity(comparison, options.weightingFactor())).toList();
-        return new JPlagResult(weightedComparisons, result.getSubmissions(), result.getDuration(), result.getOptions());
+        return new JPlagResult(weightedComparisons, result.getSubmissions(), result.getTokenizationDuration(), result.getComparisonDuration(),
+                result.getOptions());
     }
 
 }

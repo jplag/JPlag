@@ -1,6 +1,6 @@
 package de.jplag.java;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Set;
 
@@ -60,7 +60,7 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
     private final static String ANONYMOUS_VARIABLE_NAME = "";
     private static final String ENUM_MARKER = "/*enum*/";
 
-    private final File file;
+    private final Path file;
     private final Parser parser;
     private final LineMap map;
     private final SourcePositions positions;
@@ -75,7 +75,7 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
 
     private static final Set<String> CRITICAL_METHODS = Set.of("System.out.println", "System.out.print");
 
-    public TokenGeneratingTreeScanner(File file, Parser parser, LineMap map, SourcePositions positions, CompilationUnitTree ast) {
+    public TokenGeneratingTreeScanner(Path file, Parser parser, LineMap map, SourcePositions positions, CompilationUnitTree ast) {
         this.file = file;
         this.parser = parser;
         this.map = map;
@@ -84,7 +84,7 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
         this.variableRegistry = new VariableRegistry();
     }
 
-    public void addToken(TokenType type, File file, long startLine, long startColumn, long endLine, long endColumn, long length,
+    public void addToken(TokenType type, Path file, long startLine, long startColumn, long endLine, long endColumn, long length,
             CodeSemantics semantics) {
         parser.add(new Token(type, file, Math.toIntExact(startLine), Math.toIntExact(startColumn), Math.toIntExact(endLine),
                 Math.toIntExact(endColumn), Math.toIntExact(length), semantics));
@@ -98,7 +98,7 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
      * @param length is the length of the token.
      */
     private void addToken(JavaTokenType tokenType, long position, int length, CodeSemantics semantics) {
-        addToken(tokenType, position, position + length, semantics);
+        addToken(tokenType, position, position + length - 1, semantics);
     }
 
     /**
@@ -155,7 +155,7 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
             long nameLength = node.getSimpleName().length();
             // The start position for the is calculated that way, because the @ is the final element in the modifier list for
             // annotations
-            addToken(JavaTokenType.J_ANNO_T_BEGIN, start - 2, start - 2 + 11 + nameLength, semantics);
+            addToken(JavaTokenType.J_ANNO_T_BEGIN, start - 2, start - 2 + 11 + nameLength - 1, semantics);
         } else if (node.getKind() == Tree.Kind.CLASS) {
             addToken(JavaTokenType.J_CLASS_BEGIN, start, 5, semantics);
         }
@@ -408,7 +408,7 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
     public Void visitNewClass(NewClassTree node, Void unused) {
         // NEWCLASS token should span the class name, not the arguments.
         long start = positions.getStartPosition(ast, node);
-        long end = positions.getEndPosition(ast, node.getIdentifier());
+        long end = positions.getEndPosition(ast, node.getIdentifier()) - 1;
         if (!node.getTypeArguments().isEmpty()) {
             addToken(JavaTokenType.J_GENERIC, start, 3 + node.getIdentifier().toString().length(), new CodeSemantics());
         }
@@ -432,7 +432,7 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
     @Override
     public Void visitNewArray(NewArrayTree node, Void unused) {
         long start = positions.getStartPosition(ast, node);
-        long end = node.getType() == null ? start + 1 : positions.getEndPosition(ast, node.getType());
+        long end = node.getType() == null ? start + 1 : positions.getEndPosition(ast, node.getType()) - 1;
         addToken(JavaTokenType.J_NEWARRAY, start, end, new CodeSemantics());
         scan(node.getType(), null);
         scan(node.getDimensions(), null);
@@ -490,7 +490,7 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
     public Void visitVariable(VariableTree node, Void unused) {
         if (!node.getName().contentEquals(ANONYMOUS_VARIABLE_NAME)) {
             long start = positions.getStartPosition(ast, node);
-            long end = positions.getEndPosition(ast, node);
+            long end = positions.getEndPosition(ast, node) - 1;
             if (Objects.isNull(node.getInitializer())) {
                 // VARDEF token should end before semicolon
                 end -= 1;
@@ -593,7 +593,7 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
     @Override
     public Void visitDefaultCaseLabel(DefaultCaseLabelTree node, Void unused) {
         long start = positions.getStartPosition(ast, node);
-        long end = positions.getEndPosition(ast, node);
+        long end = positions.getEndPosition(ast, node) - 1;
         addToken(JavaTokenType.J_DEFAULT, start, end, CodeSemantics.createControl());
         return super.visitDefaultCaseLabel(node, null);
     }

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import de.jplag.exceptions.ExitException;
+import de.jplag.optionsWithHelper.ParsingOptionsWith;
 
 /**
  * Test class for the very basic functionality of JPlag.
@@ -23,9 +24,9 @@ class BasicFunctionalityTest extends TestBase {
 
         assertEquals(2, result.getNumberOfSubmissions());
         assertEquals(1, result.getAllComparisons().size());
-        assertEquals(1, result.getAllComparisons().get(0).matches().size());
+        assertEquals(1, result.getAllComparisons().getFirst().matches().size());
         assertEquals(1, result.getSimilarityDistribution()[DISTRIBUTION_INDEX]);
-        assertEquals(0.666, result.getAllComparisons().get(0).similarity(), DELTA);
+        assertEquals(0.666, result.getAllComparisons().getFirst().similarity(), DELTA);
     }
 
     @Test
@@ -33,13 +34,13 @@ class BasicFunctionalityTest extends TestBase {
     void testWithMinTokenMatch() throws ExitException {
         var expectedDistribution = new int[100];
         expectedDistribution[96] = 1;
-        JPlagResult result = runJPlag("SimpleDuplicate", it -> it.withMinimumTokenMatch(4));
+        JPlagResult result = runJPlag("SimpleDuplicate", it -> ParsingOptionsWith.minimumTokenMatch(it, 4));
 
         assertEquals(2, result.getNumberOfSubmissions());
         assertEquals(1, result.getAllComparisons().size());
-        assertEquals(2, result.getAllComparisons().get(0).matches().size());
+        assertEquals(2, result.getAllComparisons().getFirst().matches().size());
         assertArrayEquals(expectedDistribution, result.getSimilarityDistribution());
-        assertEquals(0.9629, result.getAllComparisons().get(0).similarity(), DELTA);
+        assertEquals(0.9629, result.getAllComparisons().getFirst().similarity(), DELTA);
     }
 
     @Test
@@ -92,7 +93,7 @@ class BasicFunctionalityTest extends TestBase {
     void testHighMinimumTokenMatch() throws ExitException {
         for (int i = 10; i < 50; i++) {
             int minimumTokenMatch = i;
-            JPlagResult result = runJPlag("PartialPlagiarism", it -> it.withMinimumTokenMatch(minimumTokenMatch));
+            JPlagResult result = runJPlag("PartialPlagiarism", it -> ParsingOptionsWith.minimumTokenMatch(it, minimumTokenMatch));
             if (minimumTokenMatch <= 12) {
                 assertEquals(5, result.getNumberOfSubmissions());
                 assertEquals(10, result.getAllComparisons().size());
@@ -105,17 +106,17 @@ class BasicFunctionalityTest extends TestBase {
 
     @Test
     @DisplayName("test single-files as submissions (no folders)")
-    void testSingleFileSubmisssions() throws ExitException {
+    void testSingleFileSubmissions() throws ExitException {
         JPlagResult result = runJPlagWithDefaultOptions("SimpleSingleFile");
 
         assertEquals(2, result.getNumberOfSubmissions());
         assertEquals(1, result.getAllComparisons().size());
         assertEquals(1, result.getSimilarityDistribution()[DISTRIBUTION_INDEX]);
-        assertEquals(0.666, result.getAllComparisons().get(0).similarity(), DELTA);
+        assertEquals(0.666, result.getAllComparisons().getFirst().similarity(), DELTA);
 
-        var matches = result.getAllComparisons().get(0).matches();
+        var matches = result.getAllComparisons().getFirst().matches();
         // Run JPlag for same files but in submission folders:
-        var expectedMatches = runJPlagWithDefaultOptions("SimpleDuplicate").getAllComparisons().get(0).matches();
+        var expectedMatches = runJPlagWithDefaultOptions("SimpleDuplicate").getAllComparisons().getFirst().matches();
         assertEquals(expectedMatches.size(), matches.size());
 
         for (int i = 0; i < matches.size(); i++) {

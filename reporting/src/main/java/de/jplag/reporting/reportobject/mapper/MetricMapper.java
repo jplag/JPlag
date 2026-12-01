@@ -17,8 +17,9 @@ import de.jplag.reporting.reportobject.model.TopComparison;
 public class MetricMapper {
     private final Function<Submission, String> submissionToIdFunction;
     private static final SimilarityMetric[] EXPORTED_COMPARISON_METRICS = new SimilarityMetric[] {SimilarityMetric.AVG, SimilarityMetric.MAX,
-            SimilarityMetric.LONGEST_MATCH, SimilarityMetric.MAXIMUM_LENGTH};
-    private static final SimilarityMetric[] EXPORTED_DISTRIBUTION_METRICS = new SimilarityMetric[] {SimilarityMetric.AVG, SimilarityMetric.MAX};
+            SimilarityMetric.LONGEST_MATCH, SimilarityMetric.MAXIMUM_LENGTH, SimilarityMetric.WEIGHTED_SIMILARITY};
+    private static final SimilarityMetric[] EXPORTED_DISTRIBUTION_METRICS = new SimilarityMetric[] {SimilarityMetric.AVG, SimilarityMetric.MAX,
+            SimilarityMetric.WEIGHTED_SIMILARITY};
 
     /**
      * Constructs a new {@code MetricMapper} using the given function to map {@link Submission} objects to their string
@@ -48,7 +49,7 @@ public class MetricMapper {
      * @return List of top comparisons with similarities in all metrics.
      */
     public List<TopComparison> getTopComparisons(JPlagResult result) {
-        return result.getComparisons(result.getOptions().maximumNumberOfComparisons()).stream()
+        return result.getComparisons(result.getOptions().reportingOptions().maximumNumberOfComparisons()).stream()
                 .map(comparison -> new TopComparison(submissionToIdFunction.apply(comparison.firstSubmission()),
                         submissionToIdFunction.apply(comparison.secondSubmission()), getComparisonMetricMap(comparison)))
                 .toList();

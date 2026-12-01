@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -123,11 +122,12 @@ public abstract class LanguageModuleTest {
     @DisplayName("Test that every token occurs at least once")
     final void testTokenCoverage(TestData data) throws ParsingException, IOException {
         List<TokenType> actualTokens = extractTokenTypes(data);
-        List<TokenType> languageTokens = new ArrayList<>(this.languageTokens);
+        List<TokenType> availableTokens = new ArrayList<>(this.languageTokens);
 
-        languageTokens.removeAll(actualTokens);
+        availableTokens.removeAll(actualTokens);
 
-        assertTrue(languageTokens.isEmpty(), "Some tokens were not found in " + data.describeTestSource() + System.lineSeparator() + languageTokens);
+        assertTrue(availableTokens.isEmpty(),
+                "Some tokens were not found in " + data.describeTestSource() + System.lineSeparator() + availableTokens);
     }
 
     /**
@@ -354,8 +354,8 @@ public abstract class LanguageModuleTest {
      * Returns the default directory structure by default.
      * @return The test file location
      */
-    protected File getTestFileLocation() {
-        return new File(DEFAULT_TEST_CODE_PATH_BASE.toFile(), this.language.getIdentifier());
+    protected Path getTestFileLocation() {
+        return DEFAULT_TEST_CODE_PATH_BASE.resolve(language.getIdentifier());
     }
 
     protected List<TokenType> getIgnoredTokensForMonotoneTokenOrder() {

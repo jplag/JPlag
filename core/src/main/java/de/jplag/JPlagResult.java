@@ -7,6 +7,7 @@ import java.util.function.ToDoubleFunction;
 
 import de.jplag.clustering.ClusteringResult;
 import de.jplag.options.JPlagOptions;
+import de.jplag.options.ReportingOptions;
 import de.jplag.options.SimilarityMetric;
 
 /**
@@ -22,7 +23,9 @@ public class JPlagResult {
 
     private final JPlagOptions options;
 
-    private final long durationInMillis;
+    private final long tokenizationDurationInMillis;
+
+    private final long comparisonDurationInMillis;
 
     private final int[] similarityDistribution; // 10-element array representing the similarity distribution of the detected matches.
 
@@ -34,14 +37,17 @@ public class JPlagResult {
      * Creates a new JPlag analysis result.
      * @param comparisons are the analyzed comparisons for all pairs of submissions.
      * @param submissions are the source code submissions analyzed.
-     * @param durationInMillis is the duration of the comparison.
+     * @param tokenizationDurationInMillis is the duration of the tokenization
+     * @param comparisonDurationInMillis is the duration of the comparison.
      * @param options are the corresponding options for the result.
      */
-    public JPlagResult(List<JPlagComparison> comparisons, SubmissionSet submissions, long durationInMillis, JPlagOptions options) {
+    public JPlagResult(List<JPlagComparison> comparisons, SubmissionSet submissions, long tokenizationDurationInMillis,
+            long comparisonDurationInMillis, JPlagOptions options) {
         // sort by similarity (descending)
         this.comparisons = comparisons.stream().sorted(Comparator.comparing(JPlagComparison::similarity).reversed()).toList();
         this.submissions = submissions;
-        this.durationInMillis = durationInMillis;
+        this.tokenizationDurationInMillis = tokenizationDurationInMillis;
+        this.comparisonDurationInMillis = comparisonDurationInMillis;
         this.options = options;
         similarityDistribution = calculateSimilarityDistribution(comparisons);
     }
@@ -79,17 +85,24 @@ public class JPlagResult {
      * @return a list of comparisons sorted descending by similarity.
      */
     public List<JPlagComparison> getComparisons(int numberOfComparisons) {
-        if (numberOfComparisons == JPlagOptions.SHOW_ALL_COMPARISONS) {
+        if (numberOfComparisons == ReportingOptions.SHOW_ALL_COMPARISONS) {
             return comparisons;
         }
         return comparisons.subList(0, Math.min(numberOfComparisons, comparisons.size()));
     }
 
     /**
+     * @return the duration of the tokenization in milliseconds.
+     */
+    public long getTokenizationDuration() {
+        return tokenizationDurationInMillis;
+    }
+
+    /**
      * @return the duration of the comparison in milliseconds.
      */
-    public long getDuration() {
-        return durationInMillis;
+    public long getComparisonDuration() {
+        return comparisonDurationInMillis;
     }
 
     /**
@@ -158,14 +171,15 @@ public class JPlagResult {
 
     @Override
     public String toString() {
-        return String.format("JPlagResult { comparisons: %d, duration: %d ms, language: %s, submissions: %d }", getAllComparisons().size(),
-                getDuration(), getOptions().language().getName(), submissions.numberOfSubmissions());
+        return String.format("JPlagResult { comparisons: %d, duration: %d ms + %d ms, language: %s, submissions: %d }", getAllComparisons().size(),
+                getTokenizationDuration(), getComparisonDuration(), getOptions().parsingOptions().language().getName(),
+                submissions.numberOfSubmissions());
     }
 
     /**
      * Calculates the similarity distribution across all provided comparisons using the default similarity metric. The
      * distribution is a 100-element array where each index {@code i} corresponds to the number of comparisons with
-     * similarity in the range [i%, i+1%).
+     * similarity in the range [i%, i+1%). Index 99 includes comparisons with 100% similarity.
      * @param comparisons the list of comparisons to analyze.
      * @return an array of size 100 representing the similarity distribution.
      */
@@ -176,11 +190,11 @@ public class JPlagResult {
     private int[] calculateDistributionFor(List<JPlagComparison> comparisons, ToDoubleFunction<JPlagComparison> similarityExtractor) {
         int[] similarityDistribution = new int[SIMILARITY_DISTRIBUTION_SIZE];
         for (JPlagComparison comparison : comparisons) {
-            double similarity = similarityExtractor.applyAsDouble(comparison); // extract similarity: 0.0 <= similarity <= 1.0
-            int index = (int) (similarity * SIMILARITY_DISTRIBUTION_SIZE); // divide similarity by bucket size to find index of correct bucket.
-            index = Math.min(index, SIMILARITY_DISTRIBUTION_SIZE - 1); // index is out of bounds when similarity is 1.0. decrease by one to count
-                                                                       // towards the highest value bucket
-            similarityDistribution[index]++; // count comparison towards its determined bucket.
+            double similarity = similarityExtractor.applyAsDouble(comparison);
+            int index = (int) (similarity * SIMILARITY_DISTRIBUTION_SIZE);
+            index = Math.clamp(index, 0, SIMILARITY_DISTRIBUTION_SIZE - 1); // index exceeds size if similarity == 1 or similarity > 1 due to
+                                                                            // weighting.
+            similarityDistribution[index]++;
         }
         return similarityDistribution;
     }

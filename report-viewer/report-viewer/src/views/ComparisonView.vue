@@ -6,14 +6,17 @@
     class="grid grid-cols-1 grid-rows-[min-content_auto_auto] gap-5 md:grid-cols-2 md:grid-rows-[auto_1fr] md:overflow-hidden"
   >
     <ContainerComponent class="col-start-1 row-start-1 md:col-end-3 md:row-end-2">
-      <h2>
-        Comparison:
-        {{ reportStore().getDisplayName(comparison.firstSubmissionId) }}
-        -
-        {{ reportStore().getDisplayName(comparison.secondSubmissionId) }}
+      <span class="flex items-center"
+        ><BackButton />
+        <h2 class="flex-1">
+          Comparison:
+          {{ reportStore().getDisplayName(comparison.firstSubmissionId) }}
+          -
+          {{ reportStore().getDisplayName(comparison.secondSubmissionId) }}
+        </h2>
         <ToolTipComponent
           direction="left"
-          class="float-right hidden md:block print:hidden"
+          class="hidden md:block print:hidden"
           :show-info-symbol="false"
         >
           <template #tooltip>
@@ -30,7 +33,7 @@
             </ButtonComponent>
           </template>
         </ToolTipComponent>
-      </h2>
+      </span>
       <div class="flex flex-col gap-x-10 gap-y-2 md:flex-row">
         <span class="flex items-center gap-x-1">
           <MetricIcon class="h-3" :metric="MetricJsonIdentifier.AVERAGE_SIMILARITY" />
@@ -100,7 +103,7 @@
       :files="comparison.filesOfFirstSubmission"
       :matches="comparison.matchesInFirstSubmission"
       :file-owner-display-name="reportStore().getDisplayName(comparison.firstSubmissionId)"
-      :highlight-language="reportStore().getCliOptions().language"
+      :highlight-language="reportStore().getCliOptions().parsingOptions.language"
       :base-code-matches="firstBaseCodeMatches"
       class="col-start-1 row-start-2 flex flex-col overflow-hidden"
       @match-selected="showMatchInSecond"
@@ -111,7 +114,7 @@
       :files="comparison.filesOfSecondSubmission"
       :matches="comparison.matchesInSecondSubmissions"
       :file-owner-display-name="reportStore().getDisplayName(comparison.secondSubmissionId)"
-      :highlight-language="reportStore().getCliOptions().language"
+      :highlight-language="reportStore().getCliOptions().parsingOptions.language"
       :base-code-matches="secondBaseCodeMatches"
       class="col-start-1 row-start-3 flex overflow-hidden md:col-start-2 md:row-start-2"
       @match-selected="showMatchInFirst"
@@ -145,6 +148,7 @@ import {
 import { reportStore } from '@/stores/reportStore'
 import { Match, MetricJsonIdentifier } from '@jplag/model'
 import { uiStore } from '@/stores/uiStore'
+import BackButton from '@/components/BackButton.vue'
 
 const props = defineProps({
   firstSubmissionId: {

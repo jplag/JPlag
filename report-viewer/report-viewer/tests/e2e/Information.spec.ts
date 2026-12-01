@@ -16,16 +16,17 @@ test('Test information page', async ({ page }) => {
   await page.waitForURL('/info')
 
   // check displayed run options on information page
-  const runOptions = await page.getByText('Run Options:Language:').textContent()
+  const runOptions = await page.getByText('Run Options:Submission Files:Submission').textContent()
   expect(runOptions).toContain('Submission Directories:')
   expect(runOptions).toContain('Base Directory:')
   expect(runOptions).toContain('Language:')
-  expect(runOptions).toContain('File Extensions:')
+  expect(runOptions).toContain('File Suffixes:')
   expect(runOptions).toMatch(/Min Token Match:[0-9]+/)
 
   const runData = await page.getByText('Run Data:Date of Execution:').textContent()
   expect(runData).toMatch(/Date of Execution:[0-9]{2}\/[0-9]{2}\/[0-9]{2}/)
-  expect(runData).toMatch(/Execution Duration:[0-9]+ ms/)
+  expect(runData).toMatch(/Tokenization Duration:[0-9]+ ms/)
+  expect(runData).toMatch(/Comparison Duration:[0-9]+ ms/)
   expect(runData).toMatch(/Total Submissions:[0-9]+/)
   expect(runData).toMatch(/Total Comparisons:[0-9]+/)
   expect(runData).toMatch(/Shown Comparisons:[0-9]+/)

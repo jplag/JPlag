@@ -1,6 +1,6 @@
 package de.jplag.typescript;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 
@@ -39,12 +39,17 @@ public class TypeScriptLanguage implements Language {
     }
 
     @Override
+    public String getVersionFlagInformation() {
+        return "Mostly supports version 5";
+    }
+
+    @Override
     public TypeScriptLanguageOptions getOptions() {
         return options;
     }
 
     @Override
-    public List<Token> parse(Set<File> files, boolean normalize) throws ParsingException {
+    public List<Token> parse(Set<Path> files, boolean normalize) throws ParsingException {
         return new TypeScriptParserAdapter(options.useStrictDefault()).parse(files);
     }
 

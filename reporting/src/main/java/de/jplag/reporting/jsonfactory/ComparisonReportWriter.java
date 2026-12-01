@@ -1,6 +1,5 @@
 package de.jplag.reporting.jsonfactory;
 
-import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -19,6 +18,7 @@ import de.jplag.reporting.reportobject.model.CodePosition;
 import de.jplag.reporting.reportobject.model.ComparisonReport;
 import de.jplag.reporting.reportobject.model.Match;
 import de.jplag.reporting.reportobject.writer.JPlagResultWriter;
+import de.jplag.util.RelativePath;
 
 /**
  * Writes {@link ComparisonReport}s of given {@link JPlagResult} to the disk under the specified path. Instantiated with
@@ -35,7 +35,7 @@ public class ComparisonReportWriter {
      */
     public static final String BASEPATH = "comparisons";
     private static final SimilarityMetric[] EXPORTED_SIMILARITY_METRICS = new SimilarityMetric[] {SimilarityMetric.AVG, SimilarityMetric.MAX,
-            SimilarityMetric.LONGEST_MATCH, SimilarityMetric.MAXIMUM_LENGTH};
+            SimilarityMetric.LONGEST_MATCH, SimilarityMetric.MAXIMUM_LENGTH, SimilarityMetric.WEIGHTED_SIMILARITY};
 
     /**
      * Constructs a ComparisonReportWriter with the specified submission ID mapping function and a result writer to handle
@@ -58,7 +58,7 @@ public class ComparisonReportWriter {
      * yield the same result.
      */
     public Map<String, Map<String, String>> writeComparisonReports(JPlagResult jPlagResult) {
-        int numberOfComparisons = jPlagResult.getOptions().maximumNumberOfComparisons();
+        int numberOfComparisons = jPlagResult.getOptions().reportingOptions().maximumNumberOfComparisons();
         List<JPlagComparison> comparisons = jPlagResult.getComparisons(numberOfComparisons);
         writeComparisons(comparisons);
         return submissionIdToComparisonFileName;
@@ -72,7 +72,7 @@ public class ComparisonReportWriter {
             addToLookUp(firstSubmissionId, secondSubmissionId, fileName);
             var comparisonReport = new ComparisonReport(firstSubmissionId, secondSubmissionId, createSimilarityMap(comparison),
                     convertMatchesToReportMatches(comparison), comparison.similarityOfFirst(), comparison.similarityOfSecond());
-            resultWriter.addJsonEntry(comparisonReport, Path.of(BASEPATH, fileName));
+            resultWriter.addJsonEntry(comparisonReport, RelativePath.of(BASEPATH, fileName));
         }
     }
 

@@ -1,11 +1,12 @@
 package de.jplag.cli.server;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.BindException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.file.Path;
+import java.util.Objects;
 
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.tuple.Pair;
@@ -29,9 +30,12 @@ public class ReportViewer extends WebServer {
      * Launches a locally hosted report viewer.
      * @param resultFile The result file to use for the report viewer
      * @param port The port to use for the server. You can use 0 to use any free port.
+     * @param bindAddress The address to bind the server to
      * @throws IOException If the result file cannot be read
      */
-    public ReportViewer(File resultFile, int port) throws IOException {
+    public ReportViewer(Path resultFile, int port, InetAddress bindAddress) throws IOException {
+        Objects.requireNonNull(bindAddress, "bindAddress must not be null");
+
         super(port);
 
         this.routingTree.insertRouting("", new RoutingResources(REPORT_VIEWER_RESOURCE_PREFIX).or(new RoutingAlias(INDEX_PATH)));
