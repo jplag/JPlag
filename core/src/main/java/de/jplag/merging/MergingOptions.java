@@ -31,7 +31,7 @@ public record MergingOptions(boolean enabled, int minimumNeighborLength, int max
     }
 
     /**
-     * Creates mergin options with default parameters
+     * Creates merging options with default parameters
      * @param enabled specifying if merging is enabled or not.
      */
     public MergingOptions(boolean enabled) {
