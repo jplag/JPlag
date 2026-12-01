@@ -44,7 +44,6 @@ public class SubmissionSet {
      */
     private final Submission baseCodeSubmission;
 
-    private final SubmissionFileOptions submissionFileOptions;
     private final AtomicInteger errors = new AtomicInteger(0);
     private final AtomicLong tokenizationDuration = new AtomicLong(0);
 
@@ -52,13 +51,10 @@ public class SubmissionSet {
      * Creates a submissions set and parses all submissions.
      * @param submissions list of submissions to check for plagiarism.
      * @param baseCode Base code submission if it exists or {@code null}.
-     * @param submissionFileOptions Configuration of the submission files
-     * @throws ExitException if the submissions cannot be parsed.
      */
-    public SubmissionSet(List<Submission> submissions, Submission baseCode, SubmissionFileOptions submissionFileOptions) throws ExitException {
+    public SubmissionSet(List<Submission> submissions, Submission baseCode) {
         this.allSubmissions = submissions;
         this.baseCodeSubmission = baseCode;
-        this.submissionFileOptions = submissionFileOptions;
     }
 
     /**
@@ -109,9 +105,9 @@ public class SubmissionSet {
      * @param parsingOptions Configuration of parsing
      * @throws BasecodeException Thrown when the basecode could not be parsed
      * @throws LanguageException Thrown when the basecode could not be parsed
-     * @throws ExitException Thrown when the submission parsing encountered an error, it could not handle
+     * @throws SubmissionException Thrown when the submission parsing encountered an error, it could not handle
      */
-    public void parse(ParsingOptions parsingOptions) throws BasecodeException, LanguageException, ExitException {
+    public void parse(ParsingOptions parsingOptions) throws BasecodeException, LanguageException, SubmissionException {
         parseSubmissions(allSubmissions, parsingOptions);
         if (baseCodeSubmission != null) {
             parseBaseCodeSubmission(baseCodeSubmission, parsingOptions);
@@ -170,7 +166,7 @@ public class SubmissionSet {
      * Parse all given submissions.
      * @param submissions The list of submissions
      */
-    private void parseSubmissions(List<Submission> submissions, ParsingOptions parsingOptions) throws ExitException {
+    private void parseSubmissions(List<Submission> submissions, ParsingOptions parsingOptions) throws SubmissionException {
         if (submissions.isEmpty()) {
             logger.error("No submissions to parse!");
             return;

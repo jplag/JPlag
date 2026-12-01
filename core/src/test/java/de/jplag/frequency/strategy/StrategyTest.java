@@ -59,7 +59,7 @@ class StrategyTest extends TestBase {
 
         JPlagComparison testComparison = result.getAllComparisons().getFirst();
         buildTestMatches(testComparison);
-        buildTestComparisons(getTestSubmissions(options));
+        buildTestComparisons(getTestSubmissions());
     }
 
     /**
@@ -107,7 +107,7 @@ class StrategyTest extends TestBase {
      * @param options the JPlag options for the test, to for the language
      * @return multiple submissions with the same data but different names for testing
      */
-    private static TestSubmissions getTestSubmissions(JPlagOptions options) {
+    private static TestSubmissions getTestSubmissions() {
         Submission testSubmissionW = new Submission("W", testSubmission.getRoot(), testSubmission.isNew(), testSubmission.getFiles());
         Submission testSubmissionX = new Submission("X", testSubmission.getRoot(), testSubmission.isNew(), testSubmission.getFiles());
         Submission testSubmissionY = new Submission("Y", testSubmission.getRoot(), testSubmission.isNew(), testSubmission.getFiles());

@@ -33,7 +33,6 @@ import de.jplag.options.SubmissionFileOptions;
  * Handles the building of JPlag options from the cli options.
  */
 public class JPlagOptionsBuilder {
-    private static final Logger logger = LoggerFactory.getLogger(JPlagOptionsBuilder.class);
     private static final String ERROR_OPEN_ZIP = "Cannot open zip file as submission directory: %s";
 
     private final CliInputHandler cliInputHandler;
