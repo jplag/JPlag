@@ -15,14 +15,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import de.jplag.exceptions.BasecodeException;
-import de.jplag.exceptions.ExitException;
 import de.jplag.exceptions.LanguageException;
 import de.jplag.exceptions.SubmissionException;
 import de.jplag.logging.ProgressBar;
 import de.jplag.logging.ProgressBarLogger;
 import de.jplag.logging.ProgressBarType;
 import de.jplag.options.ParsingOptions;
-import de.jplag.options.SubmissionFileOptions;
 
 /**
  * This class represents a collection of submissions to be checked for plagiarism. It manages both valid and invalid
