@@ -128,7 +128,7 @@ public class JPlag {
 
     private static void checkForConfigurationConsistency(JPlagOptions options) throws RootDirectoryException {
         if (options.parsingOptions().normalize() && !options.parsingOptions().language().supportsNormalization()) {
-            logger.error("The language {} cannot be used with normalization.", options.parsingOptions().language().getName());
+            logger.error("The language module {} does not support normalization.", options.parsingOptions().language().getName());
         }
 
         List<String> duplicateNames = getDuplicateSubmissionFolderNames(options.submissionFileOptions());
