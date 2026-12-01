@@ -61,7 +61,7 @@ public class JPlagOptionsBuilder {
                 getFrequencyAnalysisOptions());
     }
 
-    private SubmissionFileOptions getSubmissionFileOptions() {
+    private SubmissionFileOptions getSubmissionFileOptions() throws CliException {
         Set<File> submissionDirectories = new HashSet<>(List.of(this.cliOptions.rootDirectory));
         Set<File> oldSubmissionDirectories = Set.of(this.cliOptions.oldDirectories);
         submissionDirectories.addAll(List.of(this.cliOptions.newDirectories));
@@ -106,10 +106,6 @@ public class JPlagOptionsBuilder {
 
     private ReportingOptions getReportingOptions() {
         return new ReportingOptions(this.cliOptions.shownComparisons);
-    }
-
-    private Set<Path> mapCliSubmissionDirectoriesToPaths(Collection<File> submissionDirectory) {
-        return submissionDirectory.stream().map(File::toPath).collect(Collectors.toSet());
     }
 
     private ClusteringOptions getClusteringOptions() {
