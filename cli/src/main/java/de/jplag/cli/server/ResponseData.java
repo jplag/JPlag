@@ -8,13 +8,16 @@ import java.io.InputStream;
  * @param contentType The type of data
  * @param size The total size of the data
  */
-public record ResponseData(InputStream stream, ContentType contentType, int size) {
+public record ResponseData(InputStream stream, ContentType contentType, int size, int responseStatusCode) {
+
+    private static final int OK_RESPONSE = 200;
+
     /**
      * Constructor with unknown type and size. Type will be set to PLAIN.
      * @param data The binary data to respond with
      */
     public ResponseData(InputStream data) {
-        this(data, ContentType.PLAIN, 0);
+        this(data, ContentType.PLAIN, 0, OK_RESPONSE);
     }
 
     /**
@@ -23,7 +26,17 @@ public record ResponseData(InputStream stream, ContentType contentType, int size
      * @param contentType The type of content
      */
     public ResponseData(InputStream data, ContentType contentType) {
-        this(data, contentType, 0);
+        this(data, contentType, 0, OK_RESPONSE);
+    }
+
+    /**
+     * Constructor with OK response code.
+     * @param data The binary data
+     * @param contentType The type of content
+     * @param size The total size of the data
+     */
+    public ResponseData(InputStream data, ContentType contentType, int size) {
+        this(data, contentType, size, OK_RESPONSE);
     }
 
     /**

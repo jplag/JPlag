@@ -14,12 +14,11 @@ import java.net.BindException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 
-abstract class WebServer implements HttpHandler {
+public abstract class WebServer implements HttpHandler {
 
     protected final RoutingTree routingTree;
 
     private static final Logger logger = LoggerFactory.getLogger(WebServer.class);
-    private static final int SUCCESS_RESPONSE = 200;
     private static final int NOT_FOUND_RESPONSE = 404;
     private static final int MAX_PORT_LOOKUPS = 4;
 
@@ -119,7 +118,7 @@ abstract class WebServer implements HttpHandler {
         if (responseData.contentType() != null) {
             exchange.getResponseHeaders().set("Content-Type", responseData.contentType().getValue());
         }
-        exchange.sendResponseHeaders(SUCCESS_RESPONSE, responseData.size());
+        exchange.sendResponseHeaders(responseData.responseStatusCode(), responseData.size());
 
         inputStream.transferTo(exchange.getResponseBody());
         exchange.getResponseBody().flush();

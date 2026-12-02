@@ -66,7 +66,7 @@ public class JPlagResult {
      * clustering algorithms to this result object.
      * @param clustering is the list of clustering results.
      */
-    /* package-private */ void setClusteringResult(List<ClusteringResult<Submission>> clustering) {
+    public void setClusteringResult(List<ClusteringResult<Submission>> clustering) {
         this.clusteringResult = clustering;
     }
 

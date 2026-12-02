@@ -1,4 +1,4 @@
-package de.jplag.cli.server.configurationDTO;
+package de.jplag.cli.server.configuration.configurationDTO;
 
 import java.util.List;
 

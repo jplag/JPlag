@@ -1,5 +1,6 @@
 package de.jplag.cli.server;
 
+import de.jplag.cli.server.configuration.ConfigurationSever;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
