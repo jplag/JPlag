@@ -83,7 +83,7 @@
         <version.corenlp>4.6.0</version.corenlp>
         <version.eclipse.core>3.24.100</version.eclipse.core>
         <version.eclipse.emfatic>1.1.0</version.eclipse.emfatic>
-        <version.emf.ecore>2.46.0</version.emf.ecore>
+        <version.emf.ecore>2.47.0</version.emf.ecore>
         <version.emf.ecore-xmi>2.41.0</version.emf.ecore-xmi>
         <version.emf>2.43.0</version.emf>
         <version.icu-charset>79.1</version.icu-charset>
