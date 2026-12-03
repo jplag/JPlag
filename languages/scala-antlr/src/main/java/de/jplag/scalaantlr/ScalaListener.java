@@ -146,7 +146,7 @@ public class ScalaListener extends AbstractAntlrListener {
     }
 
     private void registerInstructions() {
-        visit(ASSIGN).map(ScalaTokenType.ASSIGN);
+        visit(ASSIGN, node -> !(node.getParent() instanceof DefDefContext || node.getParent() instanceof DefDefContext)).map(ScalaTokenType.ASSIGN);
 
         visit(InfixExprContext.class, context -> context.id() != null).delegateContext(InfixExprContext::id).map(ScalaTokenType.APPLY);
         visit(SimpleExprContext.class, context -> context.argumentExprs() != null).delegateContext(SimpleExprContext::simpleExpr)
