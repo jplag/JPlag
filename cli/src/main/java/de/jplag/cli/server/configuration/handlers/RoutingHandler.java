@@ -46,23 +46,25 @@ abstract class RoutingHandler<I, O> implements Routing {
         } catch (IOException e) {
             return buildErrorResponse(BAD_REQUEST_CODE, "Could not parse request body");
         }
-        O response = handle(data);
-        if (response == null) {
-            return buildErrorResponse(BAD_REQUEST_CODE, getHandleErrorMessage());
-        }
-        try {
-            return new ResponseData(new ByteArrayInputStream(objectMapper.writeValueAsBytes(response)));
-        } catch (JsonProcessingException e) {
-            return buildErrorResponse(INTERNAL_SERVER_ERROR_CODE, getHandleErrorMessage());
-        }
-
+        return handle(data);
     }
 
-    protected abstract O handle(I data);
+    protected abstract ResponseData handle(I data);
 
-    protected abstract String getHandleErrorMessage();
 
-    protected ResponseData buildErrorResponse(int code, String message) {
+    private ResponseData buildErrorResponse(int code, String message) {
         return new ResponseData(new ByteArrayInputStream(message.getBytes(StandardCharsets.UTF_8)), ContentType.PLAIN, 0, code);
+    }
+
+    protected ResponseData buildErrorResponse(String message) {
+        return buildErrorResponse(BAD_REQUEST_CODE, message);
+    }
+
+    protected ResponseData buildResponse(O result) {
+        try {
+            return new ResponseData(new ByteArrayInputStream(objectMapper.writeValueAsBytes(result)));
+        } catch (JsonProcessingException e) {
+            return buildErrorResponse(INTERNAL_SERVER_ERROR_CODE, "Error building response");
+        }
     }
 }

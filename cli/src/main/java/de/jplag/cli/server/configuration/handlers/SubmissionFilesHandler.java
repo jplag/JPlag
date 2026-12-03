@@ -4,9 +4,8 @@ import de.jplag.Language;
 import de.jplag.LanguageLoader;
 import de.jplag.Submission;
 import de.jplag.SubmissionSetBuilder;
+import de.jplag.cli.server.ResponseData;
 import de.jplag.cli.server.configuration.ConfigurationState;
-import de.jplag.cli.server.configuration.configurationDTO.LanguageData;
-import de.jplag.cli.server.configuration.configurationDTO.LanguageResponse;
 import de.jplag.cli.server.configuration.configurationDTO.SubmissionData;
 import de.jplag.cli.server.configuration.configurationDTO.SubmissionResponse;
 import de.jplag.exceptions.ExitException;
@@ -33,12 +32,12 @@ public class SubmissionFilesHandler extends RoutingHandler<SubmissionData, Submi
 
 
     @Override
-    protected SubmissionResponse handle(SubmissionData data) {
+    protected ResponseData handle(SubmissionData data) {
         state.submissionFileOptions = new SubmissionFileOptions(data.newSubmissions().stream().map(Path::of).collect(Collectors.toSet()), data.oldSubmissions().stream().map(Path::of).collect(Collectors.toSet()), Path.of(data.baseCode()));
         try {
             state.submissionSet = new SubmissionSetBuilder(state.submissionFileOptions).buildSubmissionSet();
         } catch (ExitException e) {
-            return null;
+            return buildErrorResponse("Submission set could not be created: " + e.getMessage());
         }
         Map<String, Integer> submissionsWithLanguage = new HashMap<>();
         Collection<Language> languages = LanguageLoader.getAllAvailableLanguages().values();
@@ -52,11 +51,6 @@ public class SubmissionFilesHandler extends RoutingHandler<SubmissionData, Submi
             submissionsWithLanguage.put(language.getIdentifier(), counter);
         }
 
-        return new SubmissionResponse(state.submissionSet.numberOfSubmissions(), 0, submissionsWithLanguage);
-    }
-
-    @Override
-    protected String getHandleErrorMessage() {
-        return "Could not find submission files";
+        return buildResponse(new SubmissionResponse(state.submissionSet.numberOfSubmissions(), 0, submissionsWithLanguage));
     }
 }

@@ -9,7 +9,6 @@
     "package": "electron-forge package",
     "make": "electron-forge make"
   },
-  "license": "MIT",
   "dependencies": {
     "electron-log": "^5.4.4"
   },

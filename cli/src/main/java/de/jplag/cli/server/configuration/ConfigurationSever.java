@@ -15,6 +15,7 @@ import de.jplag.cli.server.configuration.configurationDTO.LanguageData;
 import de.jplag.cli.server.configuration.configurationDTO.LanguageResponse;
 import de.jplag.cli.server.configuration.configurationDTO.SubmissionData;
 import de.jplag.cli.server.configuration.configurationDTO.SubmissionResponse;
+import de.jplag.cli.server.configuration.handlers.ComparisonHandler;
 import de.jplag.cli.server.configuration.handlers.LanguageHandler;
 import de.jplag.cli.server.configuration.handlers.SubmissionFilesHandler;
 import de.jplag.exceptions.ExitException;
@@ -51,42 +52,11 @@ public class ConfigurationSever extends WebServer {
 
         this.routingTree.insertRouting("submissions", new SubmissionFilesHandler(state));
         this.routingTree.insertRouting("languages", new LanguageHandler(state));
+        this.routingTree.insertRouting("comparison", new ComparisonHandler(state));
 
         this.routingTree.insertRouting("", new RoutingResources(UI_RESOURCE_PREFIX).or(new RoutingAlias(INDEX_PATH)));
     }
-/*
-    @Override
-    public void handle(HttpExchange exchange) throws IOException {
-        HttpRequestMethod method = HttpRequestMethod.fromName(exchange.getRequestMethod());
-            Object response = null;
-            String path = exchange.getRequestURI().getPath();
-            if (path.endsWith("submissions")) {
-                handleSubmissions(exchange);
-            }
-            if (path.endsWith("languages")) {
-                handleLanguages(exchange);
-                exchange.close();
-                return;
 
-            }
-            if (path.endsWith("comparisonOptions")) {
-                exchange.close();
-                return;
-
-            }
-            if (path.endsWith("reportFileOptions")) {
-                exchange.close();
-                return;
-            }
-            if (response != null) {
-                exchange.sendResponseHeaders(200, 0);
-                exchange.getResponseBody().write(objectMapper.writeValueAsString(response).getBytes());
-                exchange.close();
-                return;
-            }
-        }
-        super.handle(exchange);
-    }*/
 
 
 }

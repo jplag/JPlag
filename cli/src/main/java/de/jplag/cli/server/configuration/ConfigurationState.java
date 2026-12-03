@@ -16,17 +16,47 @@ import de.jplag.options.ParsingOptions;
 import de.jplag.options.ReportingOptions;
 import de.jplag.options.SubmissionFileOptions;
 
+/**
+ * Temp
+ */
 public class ConfigurationState {
+    /**
+     * Temp
+     */
     public SubmissionFileOptions submissionFileOptions;
+    /**
+     * Temp
+     */
     public SubmissionSet submissionSet;
+    /**
+     * Temp
+     */
     public ParsingOptions parsingOptions;
+    /**
+     * Temp
+     */
     public ReportingOptions reportingOptions;
+    /**
+     * Temp
+     */
     public ClusteringOptions clusteringOptions;
+    /**
+     * Temp
+     */
     public MergingOptions mergingOptions;
+    /**
+     * Temp
+     */
     public FrequencyAnalysisOptions frequencyAnalysisOptions;
+    /**
+     * Temp
+     */
     public JPlagResult result;
 
-    public void runComparison() throws SubmissionException, ComparisonException {
+    /**
+     * Temp
+     */
+    public void runComparison() throws ComparisonException {
         LongestCommonSubsequenceSearch comparisonStrategy = new LongestCommonSubsequenceSearch(new JPlagOptions(
                 submissionFileOptions, parsingOptions, new ReportingOptions(), clusteringOptions, mergingOptions, frequencyAnalysisOptions
         ));
@@ -34,10 +64,6 @@ public class ConfigurationState {
         if (parsingOptions.normalize() && parsingOptions.language().supportsNormalization()
                 && parsingOptions.language().requiresCoreNormalization()) {
             submissionSet.normalizeSubmissions();
-        }
-        int submissionCount = submissionSet.numberOfSubmissions();
-        if (submissionCount < 2) {
-            throw new SubmissionException("Not enough valid submissions! (found " + submissionCount + " valid submissions)");
         }
 
         // Compare valid submissions.
