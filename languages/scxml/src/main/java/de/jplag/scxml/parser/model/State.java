@@ -87,7 +87,7 @@ public record State(String id, List<Transition> transitions, List<State> substat
      * are part of a timed transition.
      **/
     private void updateTimedTransitions() {
-        if (this.transitions().isEmpty() || this.actions().isEmpty()) {
+        if (transitions.isEmpty() || actions.isEmpty()) {
             return;
         }
 
@@ -102,17 +102,14 @@ public record State(String id, List<Transition> transitions, List<State> substat
     private void replaceMatchingTransitions(String sendId, Action onExit, Cancel cancel) {
         List<Send> onEntrySends = getOnEntrySends();
         for (Transition transition : transitions) {
-            boolean foundTimedTransition = false;
-            // Then check if there is also a matching send element in <onentry>
-            if (isMatchingTransition(transition, sendId) && onEntries().toList().stream().anyMatch(onEntry -> {
+            boolean foundTimedTransition = isMatchingTransition(transition, sendId) && onEntries().toList().stream().anyMatch(onEntry -> {
                 Optional<Send> matchingSend = onEntrySends.stream().filter(send -> send.event().equals(sendId)).map(send -> {
                     removeTimedTransitionElements(onEntry, send, onExit, cancel);
                     return send;
                 }).findFirst();
                 return matchingSend.isPresent();
-            })) {
-                foundTimedTransition = true;
-            }
+            });
+            // Then check if there is also a matching send element in <onentry>
             if (foundTimedTransition) {
                 // Replace the transition with a timed transition
                 transitions.set(transitions.indexOf(transition), Transition.makeTimed(transition));
@@ -153,7 +150,7 @@ public record State(String id, List<Transition> transitions, List<State> substat
             parts[0] = "Initial ";
             parts[1] = parts[1].toLowerCase();
         }
-        return String.format("%s: %s%s {", id, parts[0], parts[1]);
+        return id + ": " + parts[0] + parts[1] + " {";
     }
 
 }
