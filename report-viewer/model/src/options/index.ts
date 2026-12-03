@@ -6,7 +6,7 @@ import type { CliParsingOptions } from './Parsing'
 import type { CliReportingOptions } from './Reporting'
 import type { CliSubmissionFileOptions } from './SubmissionFiles'
 
-export { CliParsingOptions, CliClusterOptions }
+export { CliParsingOptions, CliClusterOptions, CliMergingOptions }
 export type CliOptions = AbstractOptions<Language>
 export type ReportFormatCliOptions = AbstractOptions<string>
 

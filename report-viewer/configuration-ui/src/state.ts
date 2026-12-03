@@ -1,11 +1,5 @@
 import { defineStore } from 'pinia'
-import {
-  ComparsionOptionsState,
-  LanguageState,
-  ResultFileOptionsState,
-  StartState,
-  SubmissionsState
-} from './model/Steps'
+import { ComparsionOptionsState, LanguageState, StartState, SubmissionsState } from './model/Steps'
 import { computed, ref, watch } from 'vue'
 import { MetricJsonIdentifier, ParserLanguage } from '@jplag/model'
 import { ParsingResponse } from './model/Responses'
@@ -37,18 +31,11 @@ export const configState = defineStore('configStore', () => {
       minimumRequiredMerges: 1
     }
   })
-  const resultFileOptionsState = ref<ResultFileOptionsState>({ 
-    csvFile: false,
-    overwrite: true,
-    resultFileName: 'results.jplag',
-    shownComparisons: 2000,
-    similarityThreshold: 0
-   })
   const currentStep = ref(0)
   const lastStateWithChanges = ref(0)
   const hadChanges = ref(false)
   const loading = ref(false)
-  const parsingAnswer = ref<ParsingResponse|null>(null)
+  const parsingAnswer = ref<ParsingResponse | null>(null)
 
   const startStateValid = computed(() => {
     return startState.value.clickedButton
@@ -58,9 +45,6 @@ export const configState = defineStore('configStore', () => {
   })
   const languageStateValid = computed(() => {
     return languageState.value.selectedLanguages.length > 0
-  })
-  const resultFileStateValid = computed(() => {
-    return resultFileOptionsState.value.resultFileName !== ''
   })
 
   function getState(i: number): 'choosable' | 'active' | 'future' {
@@ -83,9 +67,6 @@ export const configState = defineStore('configStore', () => {
     }
     if (i === 3) {
       return true
-    }
-    if (i === 4) {
-      return resultFileStateValid.value
     }
     return false
   }
@@ -110,11 +91,15 @@ export const configState = defineStore('configStore', () => {
     if (hadChanges.value) {
       loading.value = true
       if (step === 2) {
-        execute<SubmissionsState, ParsingResponse>('submissions', submissionsState.value).then((r) => {
-          parsingAnswer.value = r
-          languageState.value.selectedLanguages = Object.keys(r.detectedLanguages) as ParserLanguage[]
-          loading.value = false
-        })
+        execute<SubmissionsState, ParsingResponse>('submissions', submissionsState.value).then(
+          (r) => {
+            parsingAnswer.value = r
+            languageState.value.selectedLanguages = Object.keys(
+              r.detectedLanguages
+            ) as ParserLanguage[]
+            loading.value = false
+          }
+        )
       } else {
         loading.value = false
       }
@@ -150,14 +135,6 @@ export const configState = defineStore('configStore', () => {
     },
     { deep: true }
   )
-  watch(
-    () => resultFileOptionsState,
-    () => {
-      lastStateWithChanges.value = 4
-      hadChanges.value = true
-    },
-    { deep: true }
-  )
 
   return {
     getState,
@@ -166,7 +143,6 @@ export const configState = defineStore('configStore', () => {
     submissionsState,
     languageState,
     comparisonOptionsState,
-    resultFileOptionsState,
     getStepIdx,
     getValidity,
     canChooseStep,
@@ -177,7 +153,7 @@ export const configState = defineStore('configStore', () => {
 
 async function execute<I, O>(path: string, data: I): Promise<O> {
   const url = `${window.location.origin}${import.meta.env.BASE_URL}${path}`
-  const response = await fetch(url, {method: 'POST', body: JSON.stringify(data)})
+  const response = await fetch(url, { method: 'POST', body: JSON.stringify(data) })
   if (!response.ok) {
     throw new Error(await response.text())
   }

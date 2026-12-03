@@ -4,13 +4,16 @@
       class="bg-background text-font flex max-h-screen min-h-screen max-w-screen flex-col overflow-hidden print:max-h-none print:w-full print:max-w-full print:overflow-visible"
     >
       <div
-        class=" grid min-h-screen w-screen grid-cols-[auto_1fr] overflow-hidden h-screen max-h-screen"
+        class="grid h-screen max-h-screen min-h-screen w-screen grid-cols-[auto_1fr] overflow-hidden"
       >
         <SideBar class="col-start-1" />
 
-        <div class="col-start-2 p-5 max-h-full h-full overflow-hidden">
-          <div class="relative h-full overflow-hidden max-w-full w-full">
-            <div v-if="configState().loading" class="h-full w-full flex items-center justify-center">
+        <div class="col-start-2 h-full max-h-full overflow-hidden p-5">
+          <div class="relative h-full w-full max-w-full overflow-hidden">
+            <div
+              v-if="configState().loading"
+              class="flex h-full w-full items-center justify-center"
+            >
               <LoadingCircle message="Loading..." />
             </div>
             <StartView v-else-if="configState().getStepIdx() === 0" @start="start()" />
@@ -18,13 +21,15 @@
               v-else-if="configState().getStepIdx() === 1"
               v-model="configState().submissionsState"
             />
-            <LanguageView v-else-if="configState().getStepIdx() === 2" v-model="configState().languageState" />
+            <LanguageView
+              v-else-if="configState().getStepIdx() === 2"
+              v-model="configState().languageState"
+            />
             <ComparisonOptionsView
               v-else-if="configState().getStepIdx() === 3"
               v-model="configState().comparisonOptionsState"
             />
-            <ResultFileOptionsView v-else-if="configState().getStepIdx() === 4" v-model="configState().resultFileOptionsState" />
-            <ResultView v-else-if="configState().getStepIdx() === 5" class="h-full w-full" />
+            <ResultView v-else-if="configState().getStepIdx() === 4" class="h-full w-full" />
 
             <InteractableComponent
               v-if="
@@ -61,13 +66,11 @@ import StartView from './views/StartView.vue'
 import SubmissionView from './views/SubmissionView.vue'
 import LanguageView from './views/LanguageView.vue'
 import ComparisonOptionsView from './views/ComparisonOptionsView.vue'
-import ResultFileOptionsView from './views/ResultFileOptionsView.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faForwardStep } from '@fortawesome/free-solid-svg-icons'
 import ResultView from './views/ResultView.vue'
 import LoadingCircle from '@jplag/ui-components/base/LoadingCircle.vue'
 import SideBar from './components/SideBar.vue'
-import { router } from '@jplag/report-viewer'
 
 const reportViewerVersion = new Version(0, 0, 0)
 const newestVersion = ref(Version.ERROR_VERSION)
