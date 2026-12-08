@@ -42,7 +42,7 @@ jobs:
           path: "cli/target/jplag.jar"
           retention-days: 30
 
-  run_jplag:
+  run_e2e_tests:
     needs: build_jar
     runs-on: ${{ matrix.os }}
     strategy:
