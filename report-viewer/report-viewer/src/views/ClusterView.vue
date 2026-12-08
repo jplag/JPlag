@@ -33,6 +33,7 @@
             :use-dark-mode="uiStore().useDarkMode"
             class="grow print:max-h-full print:max-w-full print:grow-0"
             @line-hovered="(value) => (highlightedElement = value)"
+            @line-clicked="lineClicked"
           />
         </div>
         <div v-else class="mx-auto space-y-5">
@@ -56,6 +57,7 @@
             :highlighted-edge="hoveredEdge"
             :use-dark-mode="uiStore().useDarkMode"
             @line-hovered="(value) => (highlightedElement = value)"
+            @line-clicked="lineClicked"
           />
         </template>
         <template #Radar>
@@ -115,7 +117,7 @@ import {
 } from '@jplag/ui-components/widget'
 import { ContainerComponent, TextInformation, TabbedContainer } from '@jplag/ui-components/base'
 import { computed, ref, onErrorCaptured, type Ref, onMounted } from 'vue'
-import { redirectOnError } from '@/router'
+import { redirectOnError, router } from '@/router'
 import { ClusterListElement, ClusterListElementMember, MetricJsonIdentifier } from '@jplag/model'
 import { reportStore } from '@/stores/reportStore'
 import { uiStore } from '@/stores/uiStore'
@@ -227,6 +229,16 @@ const maxAmountOfComparisonsInCluster = computed(() => {
 
 const highlightedElement: Ref<{ firstId: string; secondId: string } | null> = ref(null)
 const hoveredEdge: Ref<{ firstId: string; secondId: string } | null> = ref(null)
+
+function lineClicked(line: { firstId: string; secondId: string }) {
+  void router.push({
+    name: 'ComparisonView',
+    params: {
+      firstSubmissionId: line.firstId,
+      secondSubmissionId: line.secondId
+    }
+  })
+}
 
 onErrorCaptured((error) => {
   redirectOnError(error, 'Error displaying cluster:\n', 'OverviewView', 'Back to overview')
