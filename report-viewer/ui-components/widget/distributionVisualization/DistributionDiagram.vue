@@ -50,7 +50,8 @@ const config = defineModel<DistributionChartConfig>('config', {
   default: {
     metric: 'averageSimilarity',
     xScale: 'linear',
-    bucketCount: 10
+    bucketCount: 10,
+    labelMode: 'all'
   }
 })
 
@@ -164,7 +165,15 @@ const options = computed(() => {
         anchor: 'end' as const,
         align: 'end' as const,
         clamp: true,
-        text: 'test'
+        formatter: (value: number) => {
+          if (config.value.labelMode === 'none') {
+            return ''
+          }
+          if (config.value.labelMode === 'non-zero' && value === 0) {
+            return ''
+          }
+          return value
+        }
       },
       legend: {
         display: true,
@@ -242,6 +251,14 @@ watch(
       o: options.value
     }
   }),
+  () => {
+    drawGraph()
+  }
+)
+
+// We need to watch the labelMode separately as it is only used in a parameter with type function of the options. This vue does not trigger a change event for it changing
+watch(
+  () => config.value.labelMode,
   () => {
     drawGraph()
   }

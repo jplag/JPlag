@@ -23,6 +23,13 @@
         :default-selected="resolutionOptions.indexOf(config.bucketCount)"
         @selection-changed="(i: number) => (config.bucketCount = resolutionOptions[i])"
       />
+      <OptionsSelector
+        class="mt-2"
+        title="Shown Labels:"
+        :labels="['All', 'Non-Zero', 'None']"
+        :default-selected="labelModeOrder.indexOf(config.labelMode)"
+        @selection-changed="(i: number) => (config.labelMode = labelModeOrder[i])"
+      />
     </ScrollableComponent>
   </div>
 </template>
@@ -39,7 +46,8 @@ const config = defineModel<DistributionChartConfig>({
   default: {
     metric: MetricJsonIdentifier.AVERAGE_SIMILARITY,
     xScale: 'linear',
-    bucketCount: 10
+    bucketCount: 10,
+    labelMode: 'all'
   }
 })
 
@@ -63,6 +71,8 @@ const metricOptions = computed<DistributionMetrics[]>(() => {
     (m) => m === MetricJsonIdentifier.AVERAGE_SIMILARITY || props.secondaryMetrics.has(m)
   )
 })
+
+const labelModeOrder: ('all' | 'non-zero' | 'none')[] = ['all', 'non-zero', 'none']
 
 watch(
   () => props.secondaryMetrics,
