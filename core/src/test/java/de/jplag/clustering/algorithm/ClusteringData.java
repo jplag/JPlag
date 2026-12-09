@@ -12,7 +12,8 @@ import java.util.stream.Collectors;
 import org.apache.commons.math3.linear.Array2DRowRealMatrix;
 import org.apache.commons.math3.linear.RealMatrix;
 
-import de.jplag.clustering.ClusteringOptions;
+import de.jplag.options.ClusteringAlgorithm;
+import de.jplag.options.ClusteringConfiguration;
 
 /**
  * Enum providing predefined clustering test data sets, including similarity matrices, expected cluster groupings, and
@@ -42,18 +43,15 @@ public enum ClusteringData {
         return similarity;
     },
             new int[][] {{0, 1}, {2, 3}},
-            new ClusteringOptions(ClusteringOptions.DEFAULT_SIMILARITY_METRIC, ClusteringOptions.DEFAULT_SPECTRAL_KERNEL_BANDWIDTH,
-                    ClusteringOptions.DEFAULT_SPECTRAL_GAUSSIAN_PROCESS_VARIANCE, ClusteringOptions.DEFAULT_SPECTRAL_MIN_RUNS,
-                    ClusteringOptions.DEFAULT_SPECTRAL_MAX_RUNS, ClusteringOptions.DEFAULT_SPECTRAL_MAX_KMEANS_ITERATION_PER_RUN, 0.4,
-                    ClusteringOptions.DEFAULT_PREPROCESSOR, true, ClusteringOptions.DEFAULT_ALGORITHM,
-                    ClusteringOptions.DEFAULT_AGGLOMERATIVE_INTER_CLUSTER_SIMILARITY, ClusteringOptions.DEFAULT_PREPROCESSOR_THRESHOLD,
-                    ClusteringOptions.DEFAULT_PREPROCESSOR_PERCENTILE));
+            new ClusteringConfiguration.Enabled(ClusteringConfiguration.DEFAULT.similarityMetric(),
+                    new ClusteringAlgorithm.Agglomerative(.4, ClusteringAlgorithm.Agglomerative.DEFAULT.interClusterSimilarity()),
+                    ClusteringConfiguration.DEFAULT.preprocessing()));
 
     private final RealMatrix similarity;
     private final Set<Set<Integer>> expected;
-    private final ClusteringOptions options;
+    private final ClusteringConfiguration.Enabled options;
 
-    ClusteringData(Supplier<RealMatrix> similarity, int[][] expected, ClusteringOptions options) {
+    ClusteringData(Supplier<RealMatrix> similarity, int[][] expected, ClusteringConfiguration.Enabled options) {
         this.similarity = similarity.get();
         this.expected = makeSets(Arrays.stream(expected).map(intArray -> Arrays.stream(intArray).boxed().toList()).toList());
         this.options = options;
@@ -63,7 +61,7 @@ public enum ClusteringData {
      * Returns the clustering options associated with this test data.
      * @return clustering options
      */
-    public ClusteringOptions getOptions() {
+    public ClusteringConfiguration.Enabled getOptions() {
         return options;
     }
 

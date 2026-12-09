@@ -17,13 +17,13 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * @param submissionFileOptions are the options used to define which files JPlag reads as submissions.
  * @param parsingOptions are the options used to configure parsing and comparing the submissions.
  * @param reportingOptions are the options used to configure how results are exported.
- * @param clusteringOptions are the options related to the grouping of similar comparisons.
+ * @param clusteringConfiguration are the options related to the grouping of similar comparisons.
  * @param mergingOptions are the options related to the subsequence match merging mechanism that opposed obfuscation.
  * @param frequencyAnalysisOptions are the options related to highlight extraction.
  */
 @RecordBuilder()
 public record JPlagOptions(SubmissionFileOptions submissionFileOptions, ParsingOptions parsingOptions, ReportingOptions reportingOptions,
-        ClusteringOptions clusteringOptions, MergingOptions mergingOptions, FrequencyAnalysisOptions frequencyAnalysisOptions)
+        ClusteringConfiguration clusteringConfiguration, MergingOptions mergingOptions, FrequencyAnalysisOptions frequencyAnalysisOptions)
         implements JPlagOptionsBuilder.With {
 
     /** Default value for the error directory name. **/
@@ -35,7 +35,7 @@ public record JPlagOptions(SubmissionFileOptions submissionFileOptions, ParsingO
      * @param parsingOptions The options used to configure parsing and comparing the submissions
      */
     public JPlagOptions(SubmissionFileOptions submissionFileOptions, ParsingOptions parsingOptions) {
-        this(submissionFileOptions, parsingOptions, new ReportingOptions(), new ClusteringOptions(), new MergingOptions(),
+        this(submissionFileOptions, parsingOptions, new ReportingOptions(), ClusteringConfiguration.DEFAULT, new MergingOptions(),
                 new FrequencyAnalysisOptions());
     }
 
@@ -49,7 +49,7 @@ public record JPlagOptions(SubmissionFileOptions submissionFileOptions, ParsingO
     @Deprecated(since = "7.0.0", forRemoval = true)
     public JPlagOptions(Language language, Set<Path> submissionDirectories, Set<Path> oldSubmissionDirectories) {
         this(new SubmissionFileOptions(submissionDirectories, oldSubmissionDirectories, null), new ParsingOptions(language), new ReportingOptions(),
-                new ClusteringOptions(), new MergingOptions(), new FrequencyAnalysisOptions());
+                ClusteringConfiguration.DEFAULT, new MergingOptions(), new FrequencyAnalysisOptions());
     }
 
     /**
@@ -83,7 +83,7 @@ public record JPlagOptions(SubmissionFileOptions submissionFileOptions, ParsingO
                 exclusionFileName),
                 new ParsingOptions(language, minimumTokenMatch, fileSuffixes, debugParser, normalize, analyzeComments, similarityMetric,
                         similarityThreshold),
-                new ReportingOptions(maximumNumberOfComparisons), clusteringOptions, mergingOptions, frequencyAnalysisOptions);
+                new ReportingOptions(maximumNumberOfComparisons), clusteringOptions.adaptToNewConfig(), mergingOptions, frequencyAnalysisOptions);
     }
 
 }

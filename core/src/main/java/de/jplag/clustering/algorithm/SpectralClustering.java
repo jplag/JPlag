@@ -20,8 +20,8 @@ import org.apache.commons.math3.ml.clustering.Clusterable;
 import org.apache.commons.math3.ml.clustering.Clusterer;
 import org.apache.commons.math3.ml.clustering.KMeansPlusPlusClusterer;
 
-import de.jplag.clustering.ClusteringOptions;
 import de.jplag.clustering.ClusteringResult;
+import de.jplag.options.ClusteringAlgorithm;
 
 /**
  * Spectral clustering is a clustering algorithm for graph data. Each node is represented as k-dimensional vector,
@@ -31,13 +31,13 @@ import de.jplag.clustering.ClusteringResult;
 public class SpectralClustering implements GenericClusteringAlgorithm {
 
     private static final double MULTIPLICITY_EPSILON = 0.05;
-    private final ClusteringOptions options;
+    private final ClusteringAlgorithm.Spectral options;
 
     /**
      * Constructs a new instance of the SpectralClustering algorithm with the specified clustering options.
      * @param options The clustering options that configure the behavior of the spectral clustering algorithm.
      */
-    public SpectralClustering(ClusteringOptions options) {
+    public SpectralClustering(ClusteringAlgorithm.Spectral options) {
         this.options = options;
     }
 
@@ -92,9 +92,9 @@ public class SpectralClustering implements GenericClusteringAlgorithm {
         int maxClusters = (int) Math.ceil(dimension / 2.0);
 
         // Find number of clusters using bayesian optimization
-        RealVector lengthScale = new ArrayRealVector(1, options.spectralKernelBandwidth());
+        RealVector lengthScale = new ArrayRealVector(1, options.bandwidth());
         BayesianOptimizer optimizer = new BayesianOptimizer(new ArrayRealVector(1, minClusters), new ArrayRealVector(1, maxClusters),
-                options.spectralMinRuns(), options.spectralMaxRuns(), options.spectralGaussianProcessVariance(), lengthScale);
+                options.minRuns(), options.maxRuns(), options.gaussianProcessVariance(), lengthScale);
         BayesianOptimizer.OptimizationResult<Collection<Collection<Integer>>> bayesianOptimizationResult = optimizer.maximize(r -> {
             int clusters = (int) Math.round(r.getEntry(0));
             clusters = Math.max(minClusters, clusters);
@@ -122,7 +122,7 @@ public class SpectralClustering implements GenericClusteringAlgorithm {
         List<ClusterableEigenVector> normRows = IntStream.range(0, dimension).filter(i -> concatenatedEigenVectors.getRowVector(i).getNorm() > 0)
                 .mapToObj(row -> new ClusterableEigenVector(row, concatenatedEigenVectors.getRowVector(row).unitVector())).toList();
 
-        Clusterer<ClusterableEigenVector> clusterer = new KMeansPlusPlusClusterer<>(numberOfClusters, options.spectralMaxKMeansIterationPerRun());
+        Clusterer<ClusterableEigenVector> clusterer = new KMeansPlusPlusClusterer<>(numberOfClusters, options.kMeansIterationsPerRun());
         List<? extends Cluster<ClusterableEigenVector>> clusters = clusterer.cluster(normRows);
         return clusters.stream().map(cluster -> cluster.getPoints().stream().map(eigenVector -> eigenVector.id).toList())
                 .collect(Collectors.toList());
