@@ -32,6 +32,7 @@
             :cluster="clusterListElement"
             :use-dark-mode="uiStore().useDarkMode"
             class="grow print:max-h-full print:max-w-full print:grow-0"
+            :get-display-name="reportStore().getDisplayName"
             @line-hovered="(value) => (highlightedElement = value)"
             @line-clicked="lineClicked"
           />
@@ -56,6 +57,7 @@
             class="grow print:max-h-full print:max-w-full print:grow-0"
             :highlighted-edge="hoveredEdge"
             :use-dark-mode="uiStore().useDarkMode"
+            :get-display-name="reportStore().getDisplayName"
             @line-hovered="(value) => (highlightedElement = value)"
             @line-clicked="lineClicked"
           />
