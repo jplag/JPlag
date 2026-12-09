@@ -1,0 +1,49 @@
+name: Run JPlag on dataset
+description: Unzips a dataset into its own directory, runs JPlag on it and uploads the report
+
+inputs:
+  zip:
+    description: Zip file name in .github/workflows/files
+    required: true
+  name:
+    description: Dataset name, used for the working directory, report and artifact name
+    required: true
+  folder:
+    description: Folder (inside the zip) to pass to JPlag
+    required: true
+  cliArgs:
+    description: Additional JPlag CLI arguments
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Unzip dataset
+      shell: bash
+      env:
+        ZIP: ${{ inputs.zip }}
+        NAME: ${{ inputs.name }}
+      run: |
+        # Own directory per dataset, since several zips contain f0/f1
+        mkdir -p "work/$NAME"
+        cd "work/$NAME"
+        jar xf "../../.github/workflows/files/$ZIP"
+
+    - name: Run JPlag
+      shell: bash
+      working-directory: work/${{ inputs.name }}
+      env:
+        FOLDER: ${{ inputs.folder }}
+        NAME: ${{ inputs.name }}
+        CLI_ARGS: ${{ inputs.cliArgs }}
+      run: |
+        # CLI_ARGS is intentionally unquoted so it splits into separate arguments
+        java -jar ../../jplag.jar "$FOLDER" -r "$NAME-report" $CLI_ARGS
+
+    - name: Upload report
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: "${{ inputs.name }}-${{ runner.os }}"
+        path: "work/${{ inputs.name }}/${{ inputs.name }}-report.jplag"
+        retention-days: 30
