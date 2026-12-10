@@ -34,20 +34,24 @@
       <div
         class="flex flex-col gap-x-5 gap-y-2 md:flex-row md:items-center print:flex-col print:items-start"
       >
-        <TextInformation label="Submission Directory" class="flex-auto">{{
-          submissionPathValue
-        }}</TextInformation>
-        <TextInformation label="Result name" class="flex-auto">{{
-          reportStore().getReportFileName()
-        }}</TextInformation>
+        <TextInformation label="Submission Directory" class="flex-auto"
+          ><span class="break-anywhere">{{ submissionPathValue }}</span></TextInformation
+        >
+        <TextInformation label="Result name" class="flex-auto"
+          ><span class="break-anywhere">{{
+            reportStore().getReportFileName()
+          }}</span></TextInformation
+        >
         <TextInformation label="Total Submissions" class="flex-auto">{{
           reportStore().getSubmissionCount()
         }}</TextInformation>
 
         <TextInformation label="Shown/Total Comparisons" class="flex-auto">
           <template #default
-            >{{ reportStore().includedComparisonCount() }} /
-            {{ runInformation.totalComparisons }}</template
+            ><span class="whitespace-nowrap"
+              >{{ reportStore().includedComparisonCount() }} /
+              {{ runInformation.totalComparisons }}</span
+            ></template
           >
           <template #tooltip>
             <div class="text-sm whitespace-pre">
