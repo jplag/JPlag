@@ -1,40 +1,50 @@
 package de.jplag.cli;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import de.jplag.cli.options.CliOptions;
 import de.jplag.cli.picocli.CliInputHandler;
 import de.jplag.clustering.ClusteringOptions;
 import de.jplag.clustering.Preprocessing;
 import de.jplag.frequency.FrequencyAnalysisOptions;
+import de.jplag.frequency.MatchWeightingFunction;
+import de.jplag.frequency.strategy.FrequencyAnalysisStrategy;
 import de.jplag.merging.MergingOptions;
 import de.jplag.options.JPlagOptions;
+import de.jplag.options.ParsingOptions;
+import de.jplag.options.ReportingOptions;
+import de.jplag.options.SubmissionFileOptions;
 
 /**
  * Handles the building of JPlag options from the cli options.
  */
 public class JPlagOptionsBuilder {
-    private static final Logger logger = LoggerFactory.getLogger(JPlagOptionsBuilder.class);
+    private static final String ERROR_OPEN_ZIP = "Cannot open zip file as submission directory: %s";
 
     private final CliInputHandler cliInputHandler;
     private final CliOptions cliOptions;
 
+    private final Consumer<AutoCloseable> registerCloseable;
+
     /**
      * @param cliInputHandler The cli handler containing the parsed cli options.
+     * @param registerCloseable A consumer for closeables that have to be handled after the cli run
      */
-    public JPlagOptionsBuilder(CliInputHandler cliInputHandler) {
+    public JPlagOptionsBuilder(CliInputHandler cliInputHandler, Consumer<AutoCloseable> registerCloseable) {
         this.cliInputHandler = cliInputHandler;
         this.cliOptions = this.cliInputHandler.getCliOptions();
+        this.registerCloseable = registerCloseable;
     }
 
     /**
@@ -43,69 +53,84 @@ public class JPlagOptionsBuilder {
      * @throws CliException If the input handler could properly parse everything.
      */
     public JPlagOptions buildOptions() throws CliException {
+        return new JPlagOptions(getSubmissionFileOptions(), getParsingOptions(), getReportingOptions(), getClusteringOptions(), getMergingOptions(),
+                getFrequencyAnalysisOptions());
+    }
+
+    private SubmissionFileOptions getSubmissionFileOptions() throws CliException {
         Set<File> submissionDirectories = new HashSet<>(List.of(this.cliOptions.rootDirectory));
         Set<File> oldSubmissionDirectories = Set.of(this.cliOptions.oldDirectories);
-        List<String> suffixes = List.of(this.cliOptions.advanced.suffixes);
         submissionDirectories.addAll(List.of(this.cliOptions.newDirectories));
-
-        JPlagOptions jPlagOptions = initializeJPlagOptions(mapCliSubmissionDirectoriesToPaths(submissionDirectories),
-                mapCliSubmissionDirectoriesToPaths(oldSubmissionDirectories), suffixes);
-
         String baseCodePath = this.cliOptions.baseCode;
         Path baseCodeDirectory = baseCodePath == null ? null : Path.of(baseCodePath);
-        if (baseCodeDirectory == null || Files.exists(baseCodeDirectory)) {
-            return jPlagOptions.withBaseCodeSubmissionDirectory(baseCodeDirectory);
+        return new SubmissionFileOptions(mapCliSubmissionDirectoriesToPaths(submissionDirectories),
+                mapCliSubmissionDirectoriesToPaths(oldSubmissionDirectories), baseCodeDirectory, this.cliOptions.advanced.subdirectory,
+                this.cliOptions.advanced.exclusionFileName);
+    }
+
+    private ParsingOptions getParsingOptions() throws CliException {
+        List<String> suffixes = List.of(this.cliOptions.advanced.suffixes);
+        return new ParsingOptions(this.cliInputHandler.getSelectedLanguage(), this.cliOptions.minTokenMatch, suffixes, this.cliOptions.advanced.debug,
+                this.cliOptions.normalize, this.cliOptions.advanced.analyzeComments, ParsingOptions.DEFAULT_SIMILARITY_METRIC,
+                this.cliOptions.advanced.similarityThreshold);
+    }
+
+    private Set<Path> mapCliSubmissionDirectoriesToPaths(Collection<File> submissionDirectory) throws CliException {
+        Set<Path> result = new HashSet<>();
+        for (File dir : submissionDirectory) {
+            if (dir.isFile() && dir.getName().endsWith(".zip")) {
+                try {
+                    FileSystem fileSystem = FileSystems.newFileSystem(dir.toPath());
+                    registerCloseable.accept(fileSystem);
+                    Path root = fileSystem.getRootDirectories().iterator().next();
+                    try (Stream<Path> childStream = Files.list(root)) {
+                        List<Path> children = childStream.toList();
+                        if (children.size() == 1 && Files.isDirectory(children.getFirst())) {
+                            root = children.getFirst();
+                        }
+                        result.add(root);
+                    }
+                } catch (IOException _) {
+                    throw new CliException(String.format(ERROR_OPEN_ZIP, dir.getAbsolutePath()));
+                }
+            } else {
+                result.add(dir.toPath());
+            }
         }
-        logger.error("Using legacy partial base code API. Please migrate to new full path base code API.");
-        return jPlagOptions.withBaseCodeSubmissionDirectory(baseCodeDirectory);
+        return result;
     }
 
-    private Set<Path> mapCliSubmissionDirectoriesToPaths(Collection<File> submissionDirectory) {
-        return submissionDirectory.stream().map(File::toPath).collect(Collectors.toSet());
-    }
-
-    private JPlagOptions initializeJPlagOptions(Set<Path> submissionDirectories, Set<Path> oldSubmissionDirectories, List<String> suffixes)
-            throws CliException {
-        ClusteringOptions clusteringOptions = getClusteringOptions();
-        MergingOptions mergingOptions = getMergingOptions();
-        FrequencyAnalysisOptions frequencyAnalysisOptions = getFrequencyAnalysisOptions();
-
-        return new JPlagOptions(this.cliInputHandler.getSelectedLanguage(), this.cliOptions.minTokenMatch, submissionDirectories,
-                oldSubmissionDirectories, null, this.cliOptions.advanced.subdirectory, suffixes, this.cliOptions.advanced.exclusionFileName,
-                JPlagOptions.DEFAULT_SIMILARITY_METRIC, this.cliOptions.advanced.similarityThreshold, this.cliOptions.shownComparisons,
-                clusteringOptions, this.cliOptions.advanced.debug, mergingOptions, this.cliOptions.normalize,
-                this.cliOptions.advanced.analyzeComments, frequencyAnalysisOptions);
+    private ReportingOptions getReportingOptions() {
+        return new ReportingOptions(this.cliOptions.shownComparisons);
     }
 
     private ClusteringOptions getClusteringOptions() {
-        ClusteringOptions clusteringOptions = new ClusteringOptions().withEnabled(!this.cliOptions.clustering.disable)
-                .withAlgorithm(this.cliOptions.clustering.enabled.algorithm).withSimilarityMetric(this.cliOptions.clustering.enabled.metric)
-                .withSpectralKernelBandwidth(this.cliOptions.clusterSpectralBandwidth)
-                .withSpectralGaussianProcessVariance(this.cliOptions.clusterSpectralNoise).withSpectralMinRuns(this.cliOptions.clusterSpectralMinRuns)
-                .withSpectralMaxRuns(this.cliOptions.clusterSpectralMaxRuns)
-                .withSpectralMaxKMeansIterationPerRun(this.cliOptions.clusterSpectralKMeansIterations)
-                .withAgglomerativeThreshold(this.cliOptions.clusterAgglomerativeThreshold)
-                .withAgglomerativeInterClusterSimilarity(this.cliOptions.clusterAgglomerativeInterClusterSimilarity);
-
+        Preprocessing preprocessor = ClusteringOptions.DEFAULT_PREPROCESSOR;
+        double preprocessorPercentile = ClusteringOptions.DEFAULT_PREPROCESSOR_PERCENTILE;
+        double preprocessorThreshold = ClusteringOptions.DEFAULT_PREPROCESSOR_THRESHOLD;
         if (this.cliOptions.clusterPreprocessingNone) {
-            clusteringOptions = clusteringOptions.withPreprocessor(Preprocessing.NONE);
+            preprocessor = Preprocessing.NONE;
         }
 
         if (this.cliOptions.clusterPreprocessingCdf) {
-            clusteringOptions = clusteringOptions.withPreprocessor(Preprocessing.CUMULATIVE_DISTRIBUTION_FUNCTION);
+            preprocessor = Preprocessing.CUMULATIVE_DISTRIBUTION_FUNCTION;
         }
 
         if (this.cliOptions.clusterPreprocessingPercentile != 0) {
-            clusteringOptions = clusteringOptions.withPreprocessor(Preprocessing.PERCENTILE)
-                    .withPreprocessorPercentile(this.cliOptions.clusterPreprocessingPercentile);
+            preprocessor = Preprocessing.PERCENTILE;
+            preprocessorPercentile = this.cliOptions.clusterPreprocessingPercentile;
         }
 
         if (this.cliOptions.clusterPreprocessingThreshold != 0) {
-            clusteringOptions = clusteringOptions.withPreprocessor(Preprocessing.THRESHOLD)
-                    .withPreprocessorThreshold(this.cliOptions.clusterPreprocessingThreshold);
+            preprocessor = Preprocessing.THRESHOLD;
+            preprocessorThreshold = this.cliOptions.clusterPreprocessingThreshold;
         }
 
-        return clusteringOptions;
+        return new ClusteringOptions(this.cliOptions.clustering.enabled.metric, this.cliOptions.clusterSpectralBandwidth,
+                this.cliOptions.clusterSpectralNoise, this.cliOptions.clusterSpectralMinRuns, this.cliOptions.clusterSpectralMaxRuns,
+                this.cliOptions.clusterSpectralKMeansIterations, this.cliOptions.clusterAgglomerativeThreshold, preprocessor,
+                !this.cliOptions.clustering.disable, this.cliOptions.clustering.enabled.algorithm,
+                this.cliOptions.clusterAgglomerativeInterClusterSimilarity, preprocessorThreshold, preprocessorPercentile);
     }
 
     private MergingOptions getMergingOptions() {
@@ -115,9 +140,9 @@ public class JPlagOptionsBuilder {
 
     private FrequencyAnalysisOptions getFrequencyAnalysisOptions() {
         CliOptions.FrequencyAnalysis frequencyOptions = this.cliOptions.highlightExtraction;
-        return new FrequencyAnalysisOptions().withEnabled(frequencyOptions.enabled)
-                .withFrequencyStrategy(frequencyOptions.frequencyStrategy.create(frequencyOptions.minimumSubsequenceLength))
-                .withFrequencyStrategyMinValue(frequencyOptions.minimumSubsequenceLength)
-                .withWeightingFunction(frequencyOptions.weightingFunction.create()).withWeightingFactor(frequencyOptions.weightingFactor);
+        FrequencyAnalysisStrategy frequencyStrategy = frequencyOptions.frequencyStrategy.create(frequencyOptions.minimumSubsequenceLength);
+        MatchWeightingFunction weightingFunction = frequencyOptions.weightingFunction.create();
+        return new FrequencyAnalysisOptions(frequencyOptions.enabled, frequencyStrategy, frequencyOptions.minimumSubsequenceLength, weightingFunction,
+                frequencyOptions.weightingFactor);
     }
 }

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import de.jplag.exceptions.SubmissionException;
+import de.jplag.optionsWithHelper.ParsingOptionsWith;
 
 class InvalidSubmissionTest extends TestBase {
 
@@ -26,7 +27,7 @@ class InvalidSubmissionTest extends TestBase {
     void testInvalidSubmissionsWithDebug() {
         assertThrows(SubmissionException.class, () -> {
             try {
-                runJPlag(SAMPLE_NAME, it -> it.withDebugParser(true));
+                runJPlag(SAMPLE_NAME, it -> ParsingOptionsWith.debugParser(it, true));
             } finally {
                 File errorFolder = new File(Path.of("errors", "java").toString());
                 assertTrue(errorFolder.exists());

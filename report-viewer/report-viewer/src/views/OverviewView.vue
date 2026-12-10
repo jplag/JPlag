@@ -34,20 +34,24 @@
       <div
         class="flex flex-col gap-x-5 gap-y-2 md:flex-row md:items-center print:flex-col print:items-start"
       >
-        <TextInformation label="Submission Directory" class="flex-auto">{{
-          submissionPathValue
-        }}</TextInformation>
-        <TextInformation label="Result name" class="flex-auto">{{
-          reportStore().getReportFileName()
-        }}</TextInformation>
+        <TextInformation label="Submission Directory" class="flex-auto"
+          ><span class="break-anywhere">{{ submissionPathValue }}</span></TextInformation
+        >
+        <TextInformation label="Result name" class="flex-auto"
+          ><span class="break-anywhere">{{
+            reportStore().getReportFileName()
+          }}</span></TextInformation
+        >
         <TextInformation label="Total Submissions" class="flex-auto">{{
           reportStore().getSubmissionCount()
         }}</TextInformation>
 
         <TextInformation label="Shown/Total Comparisons" class="flex-auto">
           <template #default
-            >{{ reportStore().includedComparisonCount() }} /
-            {{ runInformation.totalComparisons }}</template
+            ><span class="whitespace-nowrap"
+              >{{ reportStore().includedComparisonCount() }} /
+              {{ runInformation.totalComparisons }}</span
+            ></template
           >
           <template #tooltip>
             <div class="text-sm whitespace-pre">
@@ -72,7 +76,7 @@
 
         <TextInformation label="Min Token Match" class="flex-auto">
           <template #default>
-            {{ reportStore().getCliOptions().minimumTokenMatch }}
+            {{ reportStore().getCliOptions().parsingOptions.minimumTokenMatch }}
           </template>
           <template #tooltip>
             <div class="text-sm whitespace-pre">
@@ -167,12 +171,12 @@ const runInformation = computed(() => reportStore().getRunInformation())
 const topComparisons = computed(() => reportStore().getTopComparisons())
 
 const hasMoreSubmissionPaths = computed(
-  () => reportStore().getCliOptions().submissionDirectories.length > 1
+  () => reportStore().getCliOptions().submissionFileOptions.submissionDirectories.length > 1
 )
 const submissionPathValue = computed(() =>
   hasMoreSubmissionPaths.value
     ? 'Click More to see all paths'
-    : reportStore().getCliOptions().submissionDirectories[0]
+    : reportStore().getCliOptions().submissionFileOptions.submissionDirectories[0]
 )
 
 const missingComparisons = computed(
@@ -196,7 +200,7 @@ function onBarClicked(upperPercentile: number) {
     direction: Direction.descending
   }
 
-  // determine largest similarity value that is still in the bucket
+  // determine the largest similarity value that is still in the bucket
   let value = -1
   for (const comparison of topComparisons.value) {
     if (
@@ -215,7 +219,7 @@ function onBarClicked(upperPercentile: number) {
   }
 
   // we scroll in the next tick so the table can adjust its sorting to the new metric
-  nextTick(() => {
+  void nextTick(() => {
     comparisonTable.value?.scrollToItem(value < 0 ? undefined : index)
   })
 }
