@@ -33,11 +33,13 @@ All supported languages and their supported versions are listed below.
 | [C](https://isocpp.org)                                |                                                                                     11 | c                 |                               legacy                                |  JavaCC   |
 | [C++](https://isocpp.org)                              |                                                                                     14 | cpp               |                               mature                                |  ANTLR 4  |
 | [C#](https://docs.microsoft.com/en-us/dotnet/csharp/)  |                                                                                      6 | csharp            |                               mature                                |  ANTLR 4  |
+| [Python](https://www.python.org)                       |                                                                                    3.14.6 | python3           |                               mature                                |  ANTLR 4  |
+| [C#](https://docs.microsoft.com/en-us/dotnet/csharp/)  |                                                                                      8 | csharp            |                               mature                                |  ANTLR 4  |
 | [Python](https://www.python.org)                       |                                                                                    3.6 | python3           |                               mature                                |  ANTLR 4  |
 | [JavaScript](https://www.javascript.com/)              |                                                                                    ES6 | javascript        |                                beta                                 |  ANTLR 4  |
 | [TypeScript](https://www.typescriptlang.org/)          | [~5](https://github.com/antlr/grammars-v4/tree/master/javascript/typescript/README.md) | typescript        |                                beta                                 |  ANTLR 4  |
 | [Go](https://go.dev)                                   |                                                                                   1.17 | golang            |                                beta                                 |  ANTLR 4  |
-| [Kotlin](https://kotlinlang.org)                       |                                                                                    1.3 | kotlin            |                               mature                                |  ANTLR 4  |
+| [Kotlin](https://kotlinlang.org)                       |                                                                                    1.4 | kotlin            |                               mature                                |  ANTLR 4  |
 | [R](https://www.r-project.org/)                        |                                                                                  3.5.0 | rlang             |                               mature                                |  ANTLR 4  |
 | [Rust](https://www.rust-lang.org/)                     |                                                                                 1.60.0 | rust              |                               mature                                |  ANTLR 4  |
 | [Swift](https://www.swift.org)                         |                                                                                    5.4 | swift             |                                beta                                 |  ANTLR 4  |
@@ -92,9 +94,10 @@ Parameter descriptions:
       -bc, --bc, --base-code=<baseCode>
                         Path to the base code directory (common framework used
                           in all submissions).
+      -h, --help            Show this help message and exit.
       -l, --language=<language>
                         Select the language of the submissions (default: java).
-                          See subcommands below.
+                          A list of all languages can be found below.
       -M, --mode=<{RUN, VIEW, RUN_AND_VIEW, AUTO}>
                         The mode of JPlag. One of: RUN, VIEW, RUN_AND_VIEW,
                           AUTO (default: null). If VIEW is chosen, you can
@@ -120,6 +123,7 @@ Parameter descriptions:
                           minimum token required to be counted as a matching
                           section. A smaller value increases the sensitivity
                           but might lead to more false-positives.
+      -V, --version         Print version information and exit.
 
 Advanced
       --csv-export      Export pairwise similarity values as a CSV file.
@@ -127,6 +131,8 @@ Advanced
       --encoding=<submissionCharsetOverride>
                         Specifies the charset of the submissions. This disables
                           the automatic charset detection
+      -H, --host=<host>     The bind address for the internal report viewer
+                          (default: 127.0.0.1).
       --log-level=<{ERROR, WARN, INFO, DEBUG, TRACE}>
                         Set the log level for the cli.
       -m, --similarity-threshold=<similarityThreshold>
@@ -151,12 +157,13 @@ Clustering
                           algorithms: agglomerative, spectral (default:
                           spectral).
       --cluster-metric=<{AVG, MIN, MAX, INTERSECTION, LONGEST_MATCH,
-        MAXIMUM_LENGTH}>
+        MAXIMUM_LENGTH, WEIGHTED_SIMILARITY}>
                         The similarity metric used for clustering. Available
                           metrics: average similarity, minimum similarity,
                           maximal similarity, matched tokens, number of tokens
-                          in the longest match, length of the longer submission
-                          (default: average similarity).
+                          in the longest match, length of the longer
+                          submission, frequency-weighted similarity (default:
+                          average similarity).
       --cluster-skip    Skips the cluster calculation.
 
 Subsequence Match Merging
@@ -214,19 +221,22 @@ The new API makes it easy to integrate JPlag's plagiarism detection into externa
 with [`ReadmeCodeExampleTest#testReadmeCodeExample`](core/src/test/java/de/jplag/special/ReadmeCodeExampleTest.java). -->
 ```java
 Language language = new JavaLanguage();
-Set<File> submissionDirectories = Set.of(new File("/path/to/rootDir"));
-File baseCode = new File("/path/to/baseCode");
-JPlagOptions options = new JPlagOptions(language, submissionDirectories, Set.of()).withBaseCodeSubmissionDirectory(baseCode);
+Set<Path> submissionDirectories = Set.of(Path.of("path", "to", "rootDir"));
+Path baseCode = Path.of("path", "to", "baseCode");
+JPlagOptions options = new JPlagOptions(
+        new SubmissionFileOptions(submissionDirectories, Set.of(), baseCode), 
+        new ParsingOptions(language)
+);
 
 try {
     JPlagResult result = JPlag.run(options);
 
     // Optional
-    ReportObjectFactory reportObjectFactory = new ReportObjectFactory(new File("/path/to/output"));
+    ReportObjectFactory reportObjectFactory = new ReportObjectFactory(Path.of("path", "to", "output"));
     reportObjectFactory.createAndSaveReport(result);
 } catch (ExitException e) {
     // error handling here
-} catch (FileNotFoundException e) {
+} catch (IOException e) {
     // handle IO exception here
 }
 ```

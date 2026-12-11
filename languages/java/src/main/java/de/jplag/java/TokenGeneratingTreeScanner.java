@@ -1,6 +1,7 @@
 package de.jplag.java;
 
-import java.io.File;
+import java.nio.file.Path;
+import java.util.Objects;
 import java.util.Set;
 
 import de.jplag.Token;
@@ -57,8 +58,9 @@ import com.sun.source.util.TreeScanner;
 
 final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
     private final static String ANONYMOUS_VARIABLE_NAME = "";
+    private static final String ENUM_MARKER = "/*enum*/";
 
-    private final File file;
+    private final Path file;
     private final Parser parser;
     private final LineMap map;
     private final SourcePositions positions;
@@ -73,7 +75,7 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
 
     private static final Set<String> CRITICAL_METHODS = Set.of("System.out.println", "System.out.print");
 
-    public TokenGeneratingTreeScanner(File file, Parser parser, LineMap map, SourcePositions positions, CompilationUnitTree ast) {
+    public TokenGeneratingTreeScanner(Path file, Parser parser, LineMap map, SourcePositions positions, CompilationUnitTree ast) {
         this.file = file;
         this.parser = parser;
         this.map = map;
@@ -82,7 +84,7 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
         this.variableRegistry = new VariableRegistry();
     }
 
-    public void addToken(TokenType type, File file, long startLine, long startColumn, long endLine, long endColumn, long length,
+    public void addToken(TokenType type, Path file, long startLine, long startColumn, long endLine, long endColumn, long length,
             CodeSemantics semantics) {
         parser.add(new Token(type, file, Math.toIntExact(startLine), Math.toIntExact(startColumn), Math.toIntExact(endLine),
                 Math.toIntExact(endColumn), Math.toIntExact(length), semantics));
@@ -96,7 +98,7 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
      * @param length is the length of the token.
      */
     private void addToken(JavaTokenType tokenType, long position, int length, CodeSemantics semantics) {
-        addToken(tokenType, position, position + length, semantics);
+        addToken(tokenType, position, position + length - 1, semantics);
     }
 
     /**
@@ -148,12 +150,12 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
         } else if (node.getKind() == Tree.Kind.INTERFACE) {
             addToken(JavaTokenType.J_INTERFACE_BEGIN, start, 9, semantics);
         } else if (node.getKind() == Tree.Kind.RECORD) {
-            addToken(JavaTokenType.J_RECORD_BEGIN, start, 1, semantics);
+            addToken(JavaTokenType.J_RECORD_BEGIN, start, 6, semantics);
         } else if (node.getKind() == Tree.Kind.ANNOTATION_TYPE) {
             long nameLength = node.getSimpleName().length();
             // The start position for the is calculated that way, because the @ is the final element in the modifier list for
             // annotations
-            addToken(JavaTokenType.J_ANNO_T_BEGIN, start - 2, start - 2 + 11 + nameLength, semantics);
+            addToken(JavaTokenType.J_ANNO_T_BEGIN, start - 2, start - 2 + 11 + nameLength - 1, semantics);
         } else if (node.getKind() == Tree.Kind.CLASS) {
             addToken(JavaTokenType.J_CLASS_BEGIN, start, 5, semantics);
         }
@@ -187,7 +189,7 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
     private long extractStartPosition(ClassTree node) {
         boolean hasModifiers = !node.getModifiers().getFlags().isEmpty();
         long endPosition = positions.getEndPosition(ast, node.getModifiers());
-        if (hasModifiers && endPosition != -1) { // Java 25 compact source files have implicit (final) classes.
+        if (hasModifiers && endPosition > 0) { // Java 25 compact source files have implicit (final) classes.
             return endPosition + 1;
         }
         return positions.getStartPosition(ast, node);
@@ -328,12 +330,12 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
         scan(node.getCatches(), null);
         if (node.getFinallyBlock() != null) {
             start = positions.getStartPosition(ast, node.getFinallyBlock());
-            addToken(JavaTokenType.J_FINALLY_BEGIN, start, 3, CodeSemantics.createControl());
+            addToken(JavaTokenType.J_FINALLY_BEGIN, start, 1, CodeSemantics.createControl());
             scan(node.getFinallyBlock(), null);
-            end = positions.getEndPosition(ast, node.getFinallyBlock());
+            end = positions.getEndPosition(ast, node.getFinallyBlock()) - 1;
             addToken(JavaTokenType.J_FINALLY_END, end, 1, CodeSemantics.createControl());
         }
-        addToken(JavaTokenType.J_TRY_END, end, 1, CodeSemantics.createControl());
+        addToken(JavaTokenType.J_TRY_END, end - 1, 1, CodeSemantics.createControl());
         return null;
     }
 
@@ -404,10 +406,15 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
 
     @Override
     public Void visitNewClass(NewClassTree node, Void unused) {
+        // NEWCLASS token should span the class name, not the arguments.
         long start = positions.getStartPosition(ast, node);
-        long end = positions.getEndPosition(ast, node.getIdentifier());
+        long end = positions.getEndPosition(ast, node.getIdentifier()) - 1;
         if (!node.getTypeArguments().isEmpty()) {
             addToken(JavaTokenType.J_GENERIC, start, 3 + node.getIdentifier().toString().length(), new CodeSemantics());
+        }
+        if (start > end) {
+            // implicit constructor call for ENUMS - identifier is not present in code, so end needs to be fixed.
+            end = positions.getEndPosition(ast, node) - 1;
         }
         addToken(JavaTokenType.J_NEWCLASS, start, end, new CodeSemantics());
         super.visitNewClass(node, null);
@@ -418,20 +425,20 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
     public Void visitTypeParameter(TypeParameterTree node, Void unused) {
         long start = positions.getStartPosition(ast, node);
         // This is odd, but also done like this in Java 1.7
-        addToken(JavaTokenType.J_GENERIC, start, 1, new CodeSemantics());
+        addToken(JavaTokenType.J_GENERIC, start, node.getName().length(), new CodeSemantics());
         return super.visitTypeParameter(node, null);
     }
 
     @Override
     public Void visitNewArray(NewArrayTree node, Void unused) {
         long start = positions.getStartPosition(ast, node);
-        long end = node.getType() == null ? start + 1 : positions.getEndPosition(ast, node.getType());
+        long end = node.getType() == null ? start + 1 : positions.getEndPosition(ast, node.getType()) - 1;
         addToken(JavaTokenType.J_NEWARRAY, start, end, new CodeSemantics());
         scan(node.getType(), null);
         scan(node.getDimensions(), null);
         boolean hasInit = node.getInitializers() != null && !node.getInitializers().isEmpty();
         if (hasInit) {
-            start = positions.getStartPosition(ast, node.getInitializers().get(0));
+            start = positions.getStartPosition(ast, node.getInitializers().getFirst());
             addToken(JavaTokenType.J_ARRAY_INIT_BEGIN, start, 1, new CodeSemantics());
         }
         scan(node.getInitializers(), null);
@@ -484,7 +491,14 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
         if (!node.getName().contentEquals(ANONYMOUS_VARIABLE_NAME)) {
             long start = positions.getStartPosition(ast, node);
             long end = positions.getEndPosition(ast, node) - 1;
-            end -= node.getInitializer() == null ? 0 : node.getInitializer().toString().length();
+            if (Objects.isNull(node.getInitializer())) {
+                // VARDEF token should end before semicolon
+                end -= 1;
+            } else if (!node.toString().contains(ENUM_MARKER)) {
+                // VARDEF token should end before assigned value
+                end -= node.getInitializer().toString().length();
+            } // else: for enum constants, end is already correct.
+
             String name = node.getName().toString();
             boolean inLocalScope = variableRegistry.inLocalScope();
             // this presents a problem when classes are declared in local scopes, which can happen in ad-hoc implementations
@@ -572,15 +586,14 @@ final class TokenGeneratingTreeScanner extends TreeScanner<Void, Void> {
     @Override
     public Void visitYield(YieldTree node, Void unused) {
         long start = positions.getStartPosition(ast, node);
-        long end = positions.getEndPosition(ast, node);
-        addToken(JavaTokenType.J_YIELD, start, end, CodeSemantics.createControl());
+        addToken(JavaTokenType.J_YIELD, start, 5, CodeSemantics.createControl());
         return super.visitYield(node, null);
     }
 
     @Override
     public Void visitDefaultCaseLabel(DefaultCaseLabelTree node, Void unused) {
         long start = positions.getStartPosition(ast, node);
-        long end = positions.getEndPosition(ast, node);
+        long end = positions.getEndPosition(ast, node) - 1;
         addToken(JavaTokenType.J_DEFAULT, start, end, CodeSemantics.createControl());
         return super.visitDefaultCaseLabel(node, null);
     }

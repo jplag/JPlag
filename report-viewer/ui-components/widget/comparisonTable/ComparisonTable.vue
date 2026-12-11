@@ -8,6 +8,7 @@
       v-model:secondary-metric="secondaryMetricModel"
       :header="header"
       :all-are-anonymized="allAreAnonymized"
+      :secondary-metrics="secondaryMetrics"
       @change-anonymous-for-all="emit('changeAnonymousForAll')"
     />
 
@@ -111,9 +112,8 @@
                   <div
                     class="tableRow min-w-fit"
                     :class="{
-                      'bg-container-secondary-light dark:bg-container-secondary-dark':
-                        item.id % 2 == 1,
-                      'bg-accent/30!': isHighlightedRow(item)
+                      'bg-container-secondary': item.id % 2 == 1,
+                      'bg-accent-light/30!': isHighlightedRow(item)
                     }"
                     @mouseover="
                       () =>
@@ -178,7 +178,7 @@
                       class="tableCellCluster tableCell flex flex-col! items-center"
                     >
                       <RouterLink
-                        v-if="(item as ComparisonListElement).cluster"
+                        v-if="item.cluster"
                         :to="{
                           name: 'ClusterView',
                           params: { clusterIndex: item.cluster.index }
@@ -235,7 +235,7 @@ import NameElement from '../NameElement.vue'
 import ComparisonTableFilter from './ComparisonTableFilter.vue'
 import { Column, ComparisonTableSorting, Direction, type ColumnId } from './ComparisonSorting'
 import { MetricTypes } from '../MetricType'
-import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
+import 'vue-virtual-scroller/index.css'
 
 const props = defineProps({
   topComparisons: {
@@ -285,6 +285,16 @@ const props = defineProps({
     type: Boolean,
     required: false,
     default: false
+  },
+  secondaryMetrics: {
+    type: Object as PropType<Set<MetricJsonIdentifier>>,
+    required: false,
+    default: () =>
+      new Set([
+        MetricJsonIdentifier.MAXIMUM_SIMILARITY,
+        MetricJsonIdentifier.LONGEST_MATCH,
+        MetricJsonIdentifier.MAXIMUM_LENGTH
+      ])
   }
 })
 
@@ -305,6 +315,19 @@ const tableSorting = defineModel<ComparisonTableSorting>('sorting', {
 })
 
 const secondaryMetric = computed(() => MetricTypes.METRIC_MAP[secondaryMetricModel.value])
+
+watch(
+  () => props.secondaryMetrics,
+  (metrics) => {
+    if (
+      tableSorting.value.column.id == Column.weightedSimilarity.id &&
+      !metrics.has(MetricJsonIdentifier.WEIGHTED_SIMILARITY)
+    ) {
+      tableSorting.value = { column: Column.averageSimilarity, direction: Direction.descending }
+    }
+  },
+  { immediate: true, deep: true }
+)
 
 const displayedComparisons = computed(() => {
   const comparisons = getFilteredComparisons(getSortedComparisons(Array.from(props.topComparisons)))
@@ -330,17 +353,19 @@ function getFilteredComparisons(comparisons: ComparisonListElement[]) {
     .trimEnd()
     .toLowerCase()
     .split(/ +/g)
-    .map((s) => s.trim().replace(/,/g, ''))
+    .map((s) => s.trim().replaceAll(',', ''))
   if (searches.length == 0) {
     return comparisons
   }
 
-  const indexSearches = searches
-    .filter((s) => /index:[0-9]+/.test(s))
-    .map((s) => s.substring(6))
-    .map((s) => parseInt(s))
+  const indexSearches = new Set(
+    searches
+      .filter((s) => /index:[0-9]+/.test(s))
+      .map((s) => s.substring(6))
+      .map((s) => Number.parseInt(s))
+  )
 
-  const metricSearches = searches.filter((s) => /((avg|max|long|len):)?([<>])=?[0-9]+%?/.test(s))
+  const metricSearches = searches.filter((s) => /((avg|max|long|len|wavg):)?([<>])=?\d+%?/.test(s))
 
   return comparisons.filter((c) => {
     // name search
@@ -362,7 +387,7 @@ function getFilteredComparisons(comparisons: ComparisonListElement[]) {
     }
 
     // index search
-    if (indexSearches.includes(c.sortingPlace + 1)) {
+    if (indexSearches.has(c.sortingPlace + 1)) {
       return true
     }
     if (searches.some((s) => (c.sortingPlace + 1).toString().includes(s))) {
@@ -378,7 +403,7 @@ function getFilteredComparisons(comparisons: ComparisonListElement[]) {
       searchPerMetric[m] = []
     })
     metricSearches.forEach((s) => {
-      const regexResult = /^(?:(avg|max|long|len):)([<>]=?[0-9]+%?$)/.exec(s)
+      const regexResult = /^(?:(avg|max|long|len|wavg):)([<>]=?\d+%?$)/.exec(s)
       if (regexResult) {
         const metricName = regexResult[1]
         let metric = MetricTypes.AVERAGE_SIMILARITY
@@ -399,7 +424,7 @@ function getFilteredComparisons(comparisons: ComparisonListElement[]) {
       for (const search of searchPerMetric[metric]) {
         const regexResult = /([<>]=?)([0-9]+)%?/.exec(search)!
         const operator = regexResult[1]
-        const value = parseInt(regexResult[2])
+        const value = Number.parseInt(regexResult[2])
         const metricObject = MetricTypes.METRIC_MAP[metric]
         if (
           evaluateMetricComparison(
@@ -415,24 +440,20 @@ function getFilteredComparisons(comparisons: ComparisonListElement[]) {
 
     return false
   })
+}
 
-  function evaluateMetricComparison(
-    comparisonMetric: number,
-    operator: string,
-    checkValue: number
-  ) {
-    switch (operator) {
-      case '>':
-        return comparisonMetric > checkValue
-      case '<':
-        return comparisonMetric < checkValue
-      case '>=':
-        return comparisonMetric >= checkValue
-      case '<=':
-        return comparisonMetric <= checkValue
-      default:
-        return false
-    }
+function evaluateMetricComparison(comparisonMetric: number, operator: string, checkValue: number) {
+  switch (operator) {
+    case '>':
+      return comparisonMetric > checkValue
+    case '<':
+      return comparisonMetric < checkValue
+    case '>=':
+      return comparisonMetric >= checkValue
+    case '<=':
+      return comparisonMetric <= checkValue
+    default:
+      return false
   }
 }
 

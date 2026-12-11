@@ -1,6 +1,6 @@
 package de.jplag.emf;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 
@@ -54,7 +54,12 @@ public class EmfLanguage implements Language {
     }
 
     @Override
-    public List<Token> parse(Set<File> files, boolean normalize) throws ParsingException {
+    public String getVersionFlagInformation() {
+        return "EMF 2.45.0";
+    }
+
+    @Override
+    public List<Token> parse(Set<Path> files, boolean normalize) throws ParsingException {
         return new EcoreParser().parse(files, normalize);
     }
 

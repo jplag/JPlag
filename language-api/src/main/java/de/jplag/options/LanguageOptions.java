@@ -17,7 +17,7 @@ public abstract class LanguageOptions {
     private final List<LanguageOption<?>> options;
 
     /**
-     * Creates empty options container.
+     * Creates an empty options container.
      */
     protected LanguageOptions() {
         this.options = new ArrayList<>();
@@ -73,6 +73,14 @@ public abstract class LanguageOptions {
      */
     protected <T> LanguageOption<T> createOption(OptionType<T> type, String name) {
         return createOption(type, name, "");
+    }
+
+    /**
+     * Adds an option to the list of language options.
+     * @param option is the language option to add.
+     */
+    protected void addOption(LanguageOption<?> option) {
+        options.add(option);
     }
 
     /**

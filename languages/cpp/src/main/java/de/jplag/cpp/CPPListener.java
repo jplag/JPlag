@@ -68,10 +68,10 @@ import de.jplag.cpp.grammar.CPP14Parser.InitDeclaratorContext;
 import de.jplag.cpp.grammar.CPP14Parser.IterationStatementContext;
 import de.jplag.cpp.grammar.CPP14Parser.JumpStatementContext;
 import de.jplag.cpp.grammar.CPP14Parser.LabeledStatementContext;
+import de.jplag.cpp.grammar.CPP14Parser.MemberDeclarationContext;
 import de.jplag.cpp.grammar.CPP14Parser.MemberDeclaratorContext;
 import de.jplag.cpp.grammar.CPP14Parser.MemberSpecificationContext;
-import de.jplag.cpp.grammar.CPP14Parser.MemberdeclarationContext;
-import de.jplag.cpp.grammar.CPP14Parser.NewExpressionContext;
+import de.jplag.cpp.grammar.CPP14Parser.NewExpression_Context;
 import de.jplag.cpp.grammar.CPP14Parser.NewTypeIdContext;
 import de.jplag.cpp.grammar.CPP14Parser.NoPointerDeclaratorContext;
 import de.jplag.cpp.grammar.CPP14Parser.ParameterDeclarationContext;
@@ -115,8 +115,8 @@ class CPPListener extends AbstractAntlrListener {
 
         visit(ThrowExpressionContext.class).map(THROW).withSemantics(CodeSemantics::createControl);
 
-        visit(NewExpressionContext.class, rule -> rule.newInitializer() != null).map(NEWCLASS).withSemantics(CodeSemantics::new);
-        visit(NewExpressionContext.class, rule -> rule.newInitializer() == null).map(NEWARRAY).withSemantics(CodeSemantics::new);
+        visit(NewExpression_Context.class, rule -> rule.newInitializer_() != null).map(NEWCLASS).withSemantics(CodeSemantics::new);
+        visit(NewExpression_Context.class, rule -> rule.newInitializer_() == null).map(NEWARRAY).withSemantics(CodeSemantics::new);
 
         visit(TemplateDeclarationContext.class).map(GENERIC).withSemantics(CodeSemantics::new);
 
@@ -160,7 +160,7 @@ class CPPListener extends AbstractAntlrListener {
 
     private void typeSpecifierRule() {
         visit(SimpleTypeSpecifierContext.class, rule -> {
-            if (hasAncestor(rule, MemberdeclarationContext.class, FunctionDefinitionContext.class)) {
+            if (hasAncestor(rule, MemberDeclarationContext.class, FunctionDefinitionContext.class)) {
                 return true;
             }
             SimpleDeclarationContext parent = getAncestor(rule, SimpleDeclarationContext.class, TemplateArgumentContext.class,
@@ -182,7 +182,7 @@ class CPPListener extends AbstractAntlrListener {
                 return;
             }
             for (InitDeclaratorContext dec : parent.initDeclaratorList().initDeclarator()) {
-                String name = dec.declarator().pointerDeclarator().noPointerDeclarator().getText();
+                String name = declaratorName(dec, dec.declarator());
                 VariableScope scope = variableRegistry.inLocalScope() ? VariableScope.LOCAL : VariableScope.FILE;
                 variableRegistry.registerVariable(name, scope, true);
             }
@@ -209,8 +209,7 @@ class CPPListener extends AbstractAntlrListener {
         visit(ParameterDeclarationContext.class).map(VARDEF).withSemantics(CodeSemantics::new).onEnter((ctx, varReg) -> {
             // don't register parameters in function declarations, e.g. bc6h_enc lines 117-120
             if (hasAncestor(ctx, FunctionDefinitionContext.class, SimpleDeclarationContext.class) && ctx.declarator() != null) {
-                CPP14Parser.PointerDeclaratorContext pd = ctx.declarator().pointerDeclarator();
-                String name = pd.noPointerDeclarator().getText();
+                String name = declaratorName(ctx, ctx.declarator());
                 varReg.registerVariable(name, VariableScope.LOCAL, true);
                 varReg.setNextVariableAccessType(VariableAccessType.WRITE);
             }
@@ -250,6 +249,17 @@ class CPPListener extends AbstractAntlrListener {
         return context != null && (context.parametersAndQualifiers() != null || context.LeftParen() != null);
     }
 
+    private static String declaratorName(ParserRuleContext context, DeclaratorContext declarator) {
+        CPP14Parser.PointerDeclaratorContext pointer = declarator == null ? null : declarator.pointerDeclarator();
+        NoPointerDeclaratorContext name = pointer == null ? null : pointer.noPointerDeclarator();
+        if (name == null) {
+            // ANTLR may leave a declarator incomplete while recovering from a syntax error.
+            var start = context.getStart();
+            throw new IllegalArgumentException(": cannot extract declarator at line %d:%d".formatted(start.getLine(), start.getCharPositionInLine()));
+        }
+        return name.getText();
+    }
+
     private void mapClass(Function<ClassKeyContext, TerminalNode> getTerminal, TokenType beginTokenType, TokenType endTokenType) {
         visit(ClassSpecifierContext.class, rule -> {
             ClassKeyContext classKey = rule.classHead().classKey();
@@ -260,12 +270,12 @@ class CPPListener extends AbstractAntlrListener {
     private void registerClassVariables(ClassSpecifierContext context, VariableRegistry variableRegistry) {
         MemberSpecificationContext members = context.memberSpecification();
         if (members != null) { // is null if class has no members
-            for (MemberdeclarationContext member : members.memberdeclaration()) {
+            for (MemberDeclarationContext member : members.memberDeclaration()) {
                 if (member.memberDeclaratorList() != null) {
                     for (MemberDeclaratorContext memberDec : member.memberDeclaratorList().memberDeclarator()) {
                         DeclaratorContext dec = memberDec.declarator();
                         if (dec != null) { // is null in some weird case, see bc6h_enc line 1100
-                            String name = dec.pointerDeclarator().noPointerDeclarator().getText();
+                            String name = declaratorName(memberDec, dec);
                             variableRegistry.registerVariable(name, VariableScope.CLASS, true);
                         }
                     }

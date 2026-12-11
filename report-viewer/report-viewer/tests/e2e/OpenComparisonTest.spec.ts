@@ -21,23 +21,23 @@ const testSets: DataSet[] = [
   },
   {
     datasetName: 'fileMultiRoot-report.jplag',
-    firstSubmissionName: 'f0\\\\|/0.java',
-    secondSubmissionName: 'f1\\\\|/1.java'
+    firstSubmissionName: String.raw`f0\\|/0.java`,
+    secondSubmissionName: String.raw`f1\\|/1.java`
   },
   {
     datasetName: 'mixedBaseFile-report.jplag',
-    firstSubmissionName: 'f0\\\\|/0.java',
-    secondSubmissionName: 'f1\\\\|/1'
+    firstSubmissionName: String.raw`f0\\|/0.java`,
+    secondSubmissionName: String.raw`f1\\|/1`
   },
   {
     datasetName: 'mixedBaseFolder-report.jplag',
-    firstSubmissionName: 'f0\\\\|/0.java',
-    secondSubmissionName: 'f1\\\\|/1'
+    firstSubmissionName: String.raw`f0\\|/0.java`,
+    secondSubmissionName: String.raw`f1\\|/1`
   },
   {
     datasetName: 'folderMultiRoot-report.jplag',
-    firstSubmissionName: 'f0\\\\|/0',
-    secondSubmissionName: 'f1\\\\|/1'
+    firstSubmissionName: String.raw`f0\\|/0`,
+    secondSubmissionName: String.raw`f1\\|/1`
   },
   {
     datasetName: 'python-report.jplag',
@@ -55,6 +55,16 @@ const testSets: DataSet[] = [
     secondSubmissionName: '02.cs'
   }
 ]
+
+// Add the tests for each language parameter test
+const LANGUAGE_PARAMETER_TEST_COUNT = 4
+for (let i = 1; i <= LANGUAGE_PARAMETER_TEST_COUNT; i++) {
+  testSets.push({
+    datasetName: `languageParameterTest${i}-report.jplag`,
+    firstSubmissionName: '1.java',
+    secondSubmissionName: '2.java'
+  })
+}
 
 for (const testSet of testSets) {
   test(`Can open ${testSet.datasetName}`, async ({ page }) => {

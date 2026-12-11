@@ -28,7 +28,7 @@ describe('Test Anonymization', () => {
     expect(reportStore().getPlainDisplayName('test1')).toEqual('Test1')
   })
 
-  it('Keep number asociated with anonymized names', () => {
+  it('Keep number associated with anonymized names', () => {
     reportStore().setAnonymous('test1', true)
     reportStore().setAnonymous('test2', true)
     expect(reportStore().getDisplayName('test1')).toEqual('anon1')
@@ -115,5 +115,13 @@ describe('Test Anonymization', () => {
     expect(reportStore().isAnonymized('test1')).toEqual(true)
     expect(reportStore().isAnonymized('test2')).toEqual(true)
     expect(reportStore().isAnonymized('test3')).toEqual(true)
+  })
+
+  it('Test not loaded report', () => {
+    reportStore().reset()
+    expect(reportStore().isReportLoaded()).toBeFalsy()
+
+    expect(() => reportStore().getDisplayName('test1')).toThrow()
+    expect(() => reportStore().getPlainDisplayName('test1')).toThrow()
   })
 })

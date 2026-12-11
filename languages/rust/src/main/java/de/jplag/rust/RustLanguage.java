@@ -1,6 +1,6 @@
 package de.jplag.rust;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 
@@ -37,7 +37,12 @@ public class RustLanguage implements Language {
     }
 
     @Override
-    public List<Token> parse(Set<File> files, boolean normalize) throws ParsingException {
+    public String getVersionFlagInformation() {
+        return "Supports version 1.60.0";
+    }
+
+    @Override
+    public List<Token> parse(Set<Path> files, boolean normalize) throws ParsingException {
         return new RustParserAdapter().parse(files);
     }
 }

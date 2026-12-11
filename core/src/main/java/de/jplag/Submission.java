@@ -30,6 +30,7 @@ import de.jplag.commentextraction.CommentExtractorSettings;
 import de.jplag.exceptions.LanguageException;
 import de.jplag.normalization.TokenSequenceNormalizer;
 import de.jplag.options.JPlagOptions;
+import de.jplag.options.ParsingOptions;
 
 /**
  * This class represents a single submission, which is either a single file or a directory containing multiple files. It
@@ -38,18 +39,20 @@ import de.jplag.options.JPlagOptions;
  */
 public class Submission implements Comparable<Submission> {
     private static final Logger logger = LoggerFactory.getLogger(Submission.class);
+    private static final String ERROR_COPY_FILE = "Error copying file";
 
     private final String name; // identifier for the submission (a directory or file name).
-    private final File submissionRootFile; // Root of the submission, a director or file (including the subdir if used).
+    private final Path submissionRootFile; // Root of the submission, a director or file (including the subdir if used).
     private final boolean isNew; // old submissions are only checked against new ones.
-    private final Collection<File> files;
-    private final Language language;
+    private final Collection<Path> files;
+    private Collection<Path> parsedFiles;
+    private Language language;
 
     private SubmissionState state; // whether an error occurred during parsing or not
     private List<Token> tokenList; // list of tokens from all files, used for comparison
     private JPlagComparison baseCodeComparison; // Comparison of thus submission with the base code
-    private Map<File, Integer> fileTokenCount;
-    private List<Comment> comments; // list of comments from all files
+    private Map<Path, Integer> fileTokenCount;
+    private final List<Comment> comments; // list of comments from all files
 
     /**
      * Creates a submission.
@@ -58,17 +61,16 @@ public class Submission implements Comparable<Submission> {
      * @param submissionRootFile is the submission file or the root of the submission itself.
      * @param isNew states whether the submission must be checked for plagiarism.
      * @param files are the files of the submissions, if the root is a single file it should just contain one file.
-     * @param language is the language of the submission.
      */
-    public Submission(String name, File submissionRootFile, boolean isNew, Collection<File> files, Language language) {
+    public Submission(String name, Path submissionRootFile, boolean isNew, Collection<Path> files) {
         this.name = name;
         this.submissionRootFile = submissionRootFile;
         this.isNew = isNew;
         this.files = files;
-        this.language = language;
         tokenList = Collections.emptyList(); // Placeholder, will be replaced when submission is parsed
         comments = new ArrayList<>();
         state = UNPARSED;
+        parsedFiles = Collections.emptyList();
     }
 
     @Override
@@ -104,8 +106,16 @@ public class Submission implements Comparable<Submission> {
      * Provided all source code files.
      * @return a collection of files this submission consists of.
      */
-    public Collection<File> getFiles() {
+    public Collection<Path> getFiles() {
         return files;
+    }
+
+    /**
+     * Provides all files that were parsed
+     * @return a collection of files that were parsed
+     */
+    public Collection<Path> getParsedFiles() {
+        return parsedFiles;
     }
 
     /**
@@ -129,7 +139,7 @@ public class Submission implements Comparable<Submission> {
      * @return the unique root of the submission, which is either in a root folder or a subfolder of root folder when the
      * subdirectory option is used.
      */
-    public File getRoot() {
+    public Path getRoot() {
         return submissionRootFile;
     }
 
@@ -138,8 +148,8 @@ public class Submission implements Comparable<Submission> {
      * a submission.
      * @return Similarity divisor for the submission.
      */
-    public int getSimilarityDivisor() {
-        int divisor = getNumberOfTokens() - getFiles().size();
+    int getSimilarityDivisor() {
+        int divisor = getNumberOfTokens() - parsedFiles.size();
         if (baseCodeComparison != null) {
             divisor -= baseCodeComparison.getNumberOfMatchedTokens();
         }
@@ -198,7 +208,7 @@ public class Submission implements Comparable<Submission> {
      * @param tokenList is the list of these tokens.
      */
     public void setTokenList(List<Token> tokenList) {
-        this.tokenList = Collections.unmodifiableList(new ArrayList<>(tokenList));
+        this.tokenList = List.copyOf(tokenList);
     }
 
     /**
@@ -206,7 +216,7 @@ public class Submission implements Comparable<Submission> {
      * @return the annotated code as string.
      */
     public String getTokenAnnotatedSourceCode() {
-        return TokenPrinter.printTokens(tokenList, submissionRootFile);
+        return TokenPrinterUtils.printTokensByFile(tokenList);
     }
 
     @Override
@@ -220,11 +230,11 @@ public class Submission implements Comparable<Submission> {
     private void copySubmission() {
         File errorDirectory = createErrorDirectory(language.getIdentifier(), name);
         logger.info("Copying erroneous submission to {}", errorDirectory.getAbsolutePath());
-        for (File file : files) {
+        for (Path file : files) {
             try {
-                Files.copy(file.toPath(), new File(errorDirectory, file.getName()).toPath());
+                Files.copy(file, new File(errorDirectory, file.getFileName().toString()).toPath());
             } catch (IOException exception) {
-                logger.error("Error copying file: " + exception.getMessage(), exception);
+                logger.error(ERROR_COPY_FILE, exception);
             }
         }
     }
@@ -239,29 +249,29 @@ public class Submission implements Comparable<Submission> {
 
     /**
      * Parse files of the submission.
-     * @param debugParser specifies if the submission should be copied upon parsing errors.
-     * @param normalize specifies if the token sequences should be normalized.
-     * @param minimalTokens specifies the minimum number of tokens required of a valid submission.
-     * @param analyzeComments specifies if comments should be extracted and analyzed.
+     * @param parsingOptions specifies how the files should be parsed
      * @return Whether parsing was successful.
      * @throws LanguageException if the language parser is not able to parse at all.
      */
-    /* package-private */ boolean parse(boolean debugParser, boolean normalize, int minimalTokens, boolean analyzeComments) throws LanguageException {
-        if (files == null || files.isEmpty()) {
+    /* package-private */ boolean parse(ParsingOptions parsingOptions) throws LanguageException {
+        this.language = parsingOptions.language();
+        int minimalTokens = parsingOptions.minimumTokenMatch();
+        parsedFiles = files == null ? Collections.emptyList() : files.stream().filter(file -> hasValidSuffix(parsingOptions, file)).toList();
+        if (parsedFiles.isEmpty()) {
             logger.error("Nothing to parse for submission \"{}\"", name);
             state = NOTHING_TO_PARSE;
             return false;
         }
 
         try {
-            tokenList = language.parse(new HashSet<>(files), normalize);
+            tokenList = language.parse(new HashSet<>(parsedFiles), parsingOptions.normalize());
         } catch (CriticalParsingException e) {
             throw new LanguageException(e.getMessage(), e.getCause());
         } catch (ParsingException e) {
             String shortenedMessage = e.getMessage().replace(submissionRootFile.toString(), name);
             logger.warn("Failed to parse submission {}:{}{}", name, System.lineSeparator(), shortenedMessage);
             state = CANNOT_PARSE;
-            if (debugParser) {
+            if (parsingOptions.debugParser()) {
                 copySubmission();
             }
             return false;
@@ -274,7 +284,7 @@ public class Submission implements Comparable<Submission> {
             return false;
         }
 
-        if (analyzeComments) {
+        if (parsingOptions.analyzeComments()) {
             this.extractAndParseComments();
         }
 
@@ -286,7 +296,7 @@ public class Submission implements Comparable<Submission> {
     private void extractAndParseComments() {
         Optional<CommentExtractorSettings> commentExtractorSettings = language.getCommentExtractorSettings();
         if (commentExtractorSettings.isPresent()) {
-            for (File file : files) {
+            for (Path file : parsedFiles) {
                 CommentExtractor extractor = new CommentExtractor(file, commentExtractorSettings.get());
                 comments.addAll(extractor.extract());
             }
@@ -312,7 +322,7 @@ public class Submission implements Comparable<Submission> {
 
     private List<Integer> getOrder(List<Token> tokenList) {
         List<Integer> order = new ArrayList<>(tokenList.size());  // a little too big
-        int currentLineNumber = tokenList.get(0).getStartLine();
+        int currentLineNumber = tokenList.getFirst().getStartLine();
         order.add(currentLineNumber);
         for (Token token : tokenList) {
             if (token.getStartLine() != currentLineNumber) {
@@ -327,24 +337,26 @@ public class Submission implements Comparable<Submission> {
      * @return A shallow copy of this submission with the same name, root, files, etc.
      */
     public Submission copy() {
-        Submission copy = new Submission(name, submissionRootFile, isNew, files, language);
+        Submission copy = new Submission(name, submissionRootFile, isNew, files);
         copy.setTokenList(tokenList);
         copy.setBaseCodeComparison(baseCodeComparison);
+        copy.language = language;
         copy.state = state;
+        copy.parsedFiles = parsedFiles;
         return copy;
     }
 
     /**
      * @return A mapping of each file in the submission to the number of tokens in the file
      */
-    public Map<File, Integer> getTokenCountPerFile() {
+    public Map<Path, Integer> getTokenCountPerFile() {
         if (this.tokenList == null) {
             return Collections.emptyMap();
         }
 
         if (fileTokenCount == null) {
             fileTokenCount = new HashMap<>();
-            for (File file : this.files) {
+            for (Path file : this.parsedFiles) {
                 fileTokenCount.put(file, 0);
             }
             for (Token token : this.tokenList) {
@@ -352,5 +364,9 @@ public class Submission implements Comparable<Submission> {
             }
         }
         return fileTokenCount;
+    }
+
+    private static boolean hasValidSuffix(ParsingOptions parsingOptions, Path file) {
+        return parsingOptions.fileSuffixes().stream().anyMatch(suffix -> file.getFileName().toString().toLowerCase().endsWith(suffix.toLowerCase()));
     }
 }
