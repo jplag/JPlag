@@ -4,6 +4,8 @@ package de.jplag.clustering;
 import java.util.Objects;
 
 import de.jplag.clustering.algorithm.InterClusterSimilarity;
+import de.jplag.options.ClusteringConfiguration;
+import de.jplag.options.ClusteringPreprocessing;
 import de.jplag.options.SimilarityMetric;
 
 /**
@@ -33,7 +35,9 @@ import de.jplag.options.SimilarityMetric;
  * @param preprocessorThreshold up to which similarity the threshold-preprocessor zeroes out the similarities
  * @param preprocessorPercentile up to which percentile of similarities the percentile-preprocessor zeroes out the
  * similarities
+ * @deprecated Use {@link ClusteringConfiguration} instead
  */
+@Deprecated(since = "7.0.0", forRemoval = true)
 public record ClusteringOptions(SimilarityMetric similarityMetric, double spectralKernelBandwidth, double spectralGaussianProcessVariance,
         int spectralMinRuns, int spectralMaxRuns, int spectralMaxKMeansIterationPerRun, double agglomerativeThreshold, Preprocessing preprocessor,
         boolean enabled, ClusteringAlgorithm algorithm, InterClusterSimilarity agglomerativeInterClusterSimilarity, double preprocessorThreshold,
@@ -143,5 +147,31 @@ public record ClusteringOptions(SimilarityMetric similarityMetric, double spectr
                 DEFAULT_SPECTRAL_MAX_RUNS, DEFAULT_SPECTRAL_MAX_KMEANS_ITERATION_PER_RUN, DEFAULT_AGGLOMERATIVE_THRESHOLD, DEFAULT_PREPROCESSOR,
                 enabled, DEFAULT_ALGORITHM, DEFAULT_AGGLOMERATIVE_INTER_CLUSTER_SIMILARITY, DEFAULT_PREPROCESSOR_THRESHOLD,
                 DEFAULT_PREPROCESSOR_PERCENTILE);
+    }
+
+    /**
+     * Adapts the options to the new config format
+     * @return The configuration
+     */
+    public ClusteringConfiguration adaptToNewConfig() {
+        if (!enabled) {
+            return new ClusteringConfiguration.Disabled();
+        }
+
+        de.jplag.options.ClusteringAlgorithm algorithm = switch (algorithm()) {
+            case AGGLOMERATIVE -> new de.jplag.options.ClusteringAlgorithm.Agglomerative(agglomerativeThreshold(),
+                    agglomerativeInterClusterSimilarity());
+            case SPECTRAL -> new de.jplag.options.ClusteringAlgorithm.Spectral(spectralKernelBandwidth(), spectralGaussianProcessVariance(),
+                    spectralMinRuns(), spectralMaxRuns(), spectralMaxKMeansIterationPerRun());
+        };
+
+        ClusteringPreprocessing preprocessing = switch (preprocessor()) {
+            case NONE -> new ClusteringPreprocessing.None();
+            case CUMULATIVE_DISTRIBUTION_FUNCTION -> new ClusteringPreprocessing.Cdf();
+            case THRESHOLD -> new ClusteringPreprocessing.Threshold(preprocessorThreshold);
+            case PERCENTILE -> new ClusteringPreprocessing.Percentile(preprocessorPercentile);
+        };
+
+        return new ClusteringConfiguration.Enabled(similarityMetric, algorithm, preprocessing);
     }
 }

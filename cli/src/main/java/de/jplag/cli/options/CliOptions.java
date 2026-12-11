@@ -7,12 +7,12 @@ import java.nio.charset.Charset;
 import org.slf4j.event.Level;
 
 import de.jplag.Language;
-import de.jplag.clustering.ClusteringAlgorithm;
-import de.jplag.clustering.ClusteringOptions;
 import de.jplag.clustering.algorithm.InterClusterSimilarity;
 import de.jplag.frequency.FrequencyAnalysisOptions;
 import de.jplag.java.JavaLanguage;
 import de.jplag.merging.MergingOptions;
+import de.jplag.options.ClusteringAlgorithm;
+import de.jplag.options.ClusteringConfiguration;
 import de.jplag.options.ParsingOptions;
 import de.jplag.options.ReportingOptions;
 import de.jplag.options.SimilarityMetric;
@@ -244,15 +244,15 @@ public class CliOptions implements Runnable {
              * Clustering algorithm to use.
              */
             @Option(names = {"--cluster-alg",
-                    "--cluster-algorithm"}, description = "Specifies the clustering algorithm. Available algorithms: ${COMPLETION-CANDIDATES} (default: ${DEFAULT-VALUE}).")
-            public ClusteringAlgorithm algorithm = new ClusteringOptions().algorithm();
+                    "--cluster-algorithm"}, converter = ClusteringAlgorithmConverter.class, description = "Specifies the clustering algorithm. Available algorithms: ${COMPLETION-CANDIDATES} (default: ${DEFAULT-VALUE}).", completionCandidates = ClusteringAlgorithmCandidates.class)
+            public Class<? extends ClusteringAlgorithm> algorithm = ClusteringConfiguration.DEFAULT.algorithm().getClass();
 
             /**
              * Similarity metric used for clustering.
              */
             @Option(names = {
                     "--cluster-metric"}, description = "The similarity metric used for clustering. Available metrics: ${COMPLETION-CANDIDATES} (default: ${DEFAULT-VALUE}).")
-            public SimilarityMetric metric = new ClusteringOptions().similarityMetric();
+            public SimilarityMetric metric = ClusteringConfiguration.DEFAULT.similarityMetric();
         }
     }
 
@@ -339,43 +339,43 @@ public class CliOptions implements Runnable {
      * Bandwidth for spectral clustering kernel (hidden).
      */
     @Option(names = {"--cluster-spectral-bandwidth"}, hidden = true)
-    public double clusterSpectralBandwidth = new ClusteringOptions().spectralKernelBandwidth();
+    public double clusterSpectralBandwidth = ClusteringAlgorithm.Spectral.DEFAULT.bandwidth();
 
     /**
      * Gaussian process noise for spectral clustering (hidden).
      */
     @Option(names = {"--cluster-spectral-noise"}, hidden = true)
-    public double clusterSpectralNoise = new ClusteringOptions().spectralGaussianProcessVariance();
+    public double clusterSpectralNoise = ClusteringAlgorithm.Spectral.DEFAULT.gaussianProcessVariance();
 
     /**
      * Minimum number of spectral clustering runs to keep (hidden).
      */
     @Option(names = {"--cluster-spectral-min-runs"}, hidden = true)
-    public int clusterSpectralMinRuns = new ClusteringOptions().spectralMinRuns();
+    public int clusterSpectralMinRuns = ClusteringAlgorithm.Spectral.DEFAULT.minRuns();
 
     /**
      * Maximum number of spectral clustering runs (hidden).
      */
     @Option(names = {"--cluster-spectral-max-runs"}, hidden = true)
-    public int clusterSpectralMaxRuns = new ClusteringOptions().spectralMaxRuns();
+    public int clusterSpectralMaxRuns = ClusteringAlgorithm.Spectral.DEFAULT.maxRuns();
 
     /**
      * Maximum KMeans iterations per spectral clustering run (hidden).
      */
     @Option(names = {"--cluster-spectral-kmeans-iterations", "--cluster-spectral-kmeans-interations"}, hidden = true)
-    public int clusterSpectralKMeansIterations = new ClusteringOptions().spectralMaxKMeansIterationPerRun();
+    public int clusterSpectralKMeansIterations = ClusteringAlgorithm.Spectral.DEFAULT.kMeansIterationsPerRun();
 
     /**
      * Similarity threshold for agglomerative clustering (hidden).
      */
     @Option(names = {"--cluster-agglomerative-threshold"}, hidden = true)
-    public double clusterAgglomerativeThreshold = new ClusteringOptions().agglomerativeThreshold();
+    public double clusterAgglomerativeThreshold = ClusteringAlgorithm.Agglomerative.DEFAULT.threshold();
 
     /**
      * Similarity function for agglomerative clustering (hidden).
      */
     @Option(names = {"--cluster-agglomerative-inter-cluster-similarity"}, hidden = true)
-    public InterClusterSimilarity clusterAgglomerativeInterClusterSimilarity = new ClusteringOptions().agglomerativeInterClusterSimilarity();
+    public InterClusterSimilarity clusterAgglomerativeInterClusterSimilarity = ClusteringAlgorithm.Agglomerative.DEFAULT.interClusterSimilarity();
 
     /**
      * Disable preprocessing before clustering (hidden).

@@ -10,20 +10,20 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.math3.linear.RealMatrix;
 
-import de.jplag.clustering.ClusteringOptions;
+import de.jplag.options.ClusteringAlgorithm;
 
 /**
  * Begin by assigning a cluster to each entity and then successively merge similar clusters.
  */
 public class AgglomerativeClustering implements GenericClusteringAlgorithm {
 
-    private final ClusteringOptions options;
+    private final ClusteringAlgorithm.Agglomerative options;
 
     /**
      * Creates a new agglomerative clustering algorithm with the given options.
      * @param options clustering configuration
      */
-    public AgglomerativeClustering(ClusteringOptions options) {
+    public AgglomerativeClustering(ClusteringAlgorithm.Agglomerative options) {
         this.options = options;
     }
 
@@ -66,7 +66,7 @@ public class AgglomerativeClustering implements GenericClusteringAlgorithm {
                 // One cluster already part of another cluster
                 continue;
             }
-            if (nearest.similarity < options.agglomerativeThreshold()) {
+            if (nearest.similarity < options.threshold()) {
                 break;
             }
             clusters.remove(nearest.left);
@@ -74,7 +74,7 @@ public class AgglomerativeClustering implements GenericClusteringAlgorithm {
             nearest.left.submissions().addAll(nearest.right.submissions());
             Cluster combined = new Cluster(nearest.left.submissions());
             for (Cluster otherCluster : clusters) {
-                double similarity = options.agglomerativeInterClusterSimilarity().clusterSimilarity(combined.submissions, otherCluster.submissions,
+                double similarity = options.interClusterSimilarity().clusterSimilarity(combined.submissions, otherCluster.submissions,
                         similarityMatrix);
                 similarities.add(new ClusterConnection(combined, otherCluster, similarity));
             }

@@ -12,9 +12,9 @@ import java.util.function.Function;
 import org.junit.jupiter.api.Assumptions;
 import org.opentest4j.TestAbortedException;
 
-import de.jplag.clustering.ClusteringOptions;
 import de.jplag.exceptions.ExitException;
 import de.jplag.java.JavaLanguage;
+import de.jplag.options.ClusteringConfiguration;
 import de.jplag.options.JPlagOptions;
 import de.jplag.options.ParsingOptions;
 import de.jplag.options.SubmissionFileOptions;
@@ -142,7 +142,7 @@ public abstract class TestBase {
         var newFiles = new HashSet<>(newPaths);
         var oldFiles = new HashSet<>(oldPaths);
         JPlagOptions options = new JPlagOptions(new SubmissionFileOptions(newFiles, oldFiles, null), new ParsingOptions(new JavaLanguage()))
-                .withClusteringOptions(new ClusteringOptions(false));
+                .withClusteringConfiguration(new ClusteringConfiguration.Disabled());
         return customization.apply(options);
     }
 
