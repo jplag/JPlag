@@ -2,7 +2,9 @@ package de.jplag.merging;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 import de.jplag.JPlagComparison;
 import de.jplag.JPlagResult;
@@ -14,30 +16,37 @@ import de.jplag.logging.ProgressBar;
 import de.jplag.logging.ProgressBarLogger;
 import de.jplag.logging.ProgressBarType;
 import de.jplag.options.JPlagOptions;
+import de.jplag.options.ParsingOptions;
 
 /**
  * This class implements a match merging algorithm which serves as a defense mechanism against obfuscation attacks.
  * Based on configurable parameters MinimumNeighborLength and MaximumGapSize, it alters prior results from pairwise
  * submission comparisons and merges all neighboring matches that fit the specified thresholds. Submissions are referred
  * to as left and right and neighboring matches as upper and lower. When neighboring matches get merged they become one
- * and the tokens separating them get removed from the submission clone. MinimumNeighborLength describes how short a
- * match can be and MaximumGapSize describes how many tokens can be between two neighboring matches. Both are set in
- * {@link JPlagOptions} as {@link MergingOptions} and default to (2,6).
+ * and the tokens separating them (the gap) are subsumed into the length of the merged match rather than being removed
+ * from any token sequence. MinimumNeighborLength describes how short a match can be and MaximumGapSize describes how
+ * many tokens can be between two neighboring matches. Both are set in {@link JPlagOptions} as {@link MergingOptions}
+ * and default to (2,6). Note that MinimumNeighborLength is not enforced here: it is applied upstream in
+ * {@code GreedyStringTiling}, which lowers its minimum match length accordingly when merging is enabled, so that
+ * shorter matches are available as merge candidates.
  */
 public class MatchMerging {
-    private final JPlagOptions options;
+    private final MergingOptions mergingOptions;
+    private final ParsingOptions parsingOptions;
 
     /**
      * Instantiates the match merging algorithm for a comparison result and a set of specific options.
-     * @param options encapsulates the adjustable options
+     * @param mergingOptions the options specific to the match merging algorithm
+     * @param parsingOptions the options used for the previous comparison
      */
-    public MatchMerging(JPlagOptions options) {
-        this.options = options;
+    public MatchMerging(MergingOptions mergingOptions, ParsingOptions parsingOptions) {
+        this.mergingOptions = mergingOptions;
+        this.parsingOptions = parsingOptions;
     }
 
     /**
      * Runs the internal match merging pipeline. It computes neighboring matches, merges them based on
-     * {@link MergingOptions} and removes remaining too short matches afterwards.
+     * {@link MergingOptions} and removes remaining too short matches afterward.
      * @param result is the initially computed result object
      * @return JPlagResult containing the merged matches
      */
@@ -50,22 +59,24 @@ public class MatchMerging {
         progressBar.dispose();
 
         long durationInMillis = System.currentTimeMillis() - timeBeforeStartInMillis;
-        return new JPlagResult(comparisonsMerged, result.getSubmissions(), result.getDuration() + durationInMillis, options);
+        return new JPlagResult(comparisonsMerged, result.getSubmissions(), result.getTokenizationDuration(),
+                result.getComparisonDuration() + durationInMillis, result.getOptions());
     }
 
     private JPlagComparison mergeMatchesOf(JPlagComparison comparison, ProgressBar progressBar) {
-        Submission leftSubmission = comparison.firstSubmission().copy();
-        Submission rightSubmission = comparison.secondSubmission().copy();
+        // Submissions are never mutated during merging; reuse originals instead of copying.
+        Submission leftSubmission = comparison.firstSubmission();
+        Submission rightSubmission = comparison.secondSubmission();
         List<Match> globalMatches = new ArrayList<>(comparison.matches());
         globalMatches.addAll(comparison.ignoredMatches());
 
         int matchesBeforeMerging = globalMatches.size();
         mergeNeighbors(globalMatches, leftSubmission, rightSubmission);
         int matchesAfterMerging = globalMatches.size();
-        globalMatches = globalMatches.stream().filter(it -> it.minimumLength() >= options.minimumTokenMatch()).toList();
+        globalMatches = globalMatches.stream().filter(it -> it.minimumLength() >= parsingOptions.minimumTokenMatch()).toList();
         progressBar.step();
 
-        if (matchesBeforeMerging - matchesAfterMerging >= options.mergingOptions().minimumRequiredMerges()) {
+        if (matchesBeforeMerging - matchesAfterMerging >= mergingOptions.minimumRequiredMerges()) {
             return new JPlagComparison(leftSubmission, rightSubmission, globalMatches, new ArrayList<>());
         }
         return comparison;
@@ -85,9 +96,14 @@ public class MatchMerging {
         sortedByLeft.sort(Comparator.comparingInt(Match::startOfFirst));
         sortedByRight.sort(Comparator.comparingInt(Match::startOfSecond));
 
-        for (int i = 0; i < sortedByLeft.size() - 1; i++) {
+        // Position of each match in the right-order, by object identity, to avoid a quadratic indexOf scan below.
+        Map<Match, Integer> rightPosition = new IdentityHashMap<>();
+        for (int i = 0; i < sortedByRight.size(); i++) {
+            rightPosition.put(sortedByRight.get(i), i);
+        }
 
-            if (sortedByRight.indexOf(sortedByLeft.get(i)) == sortedByRight.indexOf(sortedByLeft.get(i + 1)) - 1) {
+        for (int i = 0; i < sortedByLeft.size() - 1; i++) {
+            if (rightPosition.get(sortedByLeft.get(i)) == rightPosition.get(sortedByLeft.get(i + 1)) - 1) {
                 neighbors.add(new Neighbor(sortedByLeft.get(i), sortedByLeft.get(i + 1)));
             }
         }
@@ -123,7 +139,6 @@ public class MatchMerging {
      * This function iterates through the neighboring matches and checks which fit the merging criteria. Those who do are
      * merged and the original matches are removed. This is done, until there are either no neighbors left, or none fit the
      * criteria.
-     * @return globalMatches containing merged matches.
      */
     private void mergeNeighbors(List<Match> globalMatches, Submission leftSubmission, Submission rightSubmission) {
         int i = 0;
@@ -137,7 +152,7 @@ public class MatchMerging {
             int tokensBetweenRight = lowerMatch.startOfSecond() - upperMatch.endOfSecond() - 1;
             double averageTokensBetweenMatches = (tokensBetweenLeft + tokensBetweenRight) / 2.0;
             // Checking length is not necessary as GST already checked length while computing matches
-            if (averageTokensBetweenMatches <= options.mergingOptions().maximumGapSize()
+            if (averageTokensBetweenMatches <= mergingOptions.maximumGapSize()
                     && !mergeOverlapsFiles(leftSubmission, rightSubmission, upperMatch, tokensBetweenLeft, tokensBetweenRight)) {
                 globalMatches.remove(upperMatch);
                 globalMatches.remove(lowerMatch);
@@ -167,15 +182,14 @@ public class MatchMerging {
      */
     private static boolean mergeOverlapsFiles(Submission leftSubmission, Submission rightSubmission, Match upperMatch, int tokensBetweenLeft,
             int tokensBetweenRight) {
-        if (leftSubmission.getFiles().size() == 1 && rightSubmission.getFiles().size() == 1) {
+        if (leftSubmission.getParsedFiles().size() == 1 && rightSubmission.getParsedFiles().size() == 1) {
             return false;
         }
 
-        List<Token> tokenLeft = new ArrayList<>(leftSubmission.getTokenList());
-        List<Token> tokenRight = new ArrayList<>(rightSubmission.getTokenList());
-
-        tokenLeft = tokenLeft.subList(upperMatch.endOfFirst() + 1, upperMatch.endOfFirst() + tokensBetweenLeft + 1);
-        tokenRight = tokenRight.subList(upperMatch.endOfSecond() + 1, upperMatch.endOfSecond() + tokensBetweenRight + 1);
+        // subList returns a view, so no copy of the (potentially large) token lists is made per merge attempt.
+        List<Token> tokenLeft = leftSubmission.getTokenList().subList(upperMatch.endOfFirst() + 1, upperMatch.endOfFirst() + tokensBetweenLeft + 1);
+        List<Token> tokenRight = rightSubmission.getTokenList().subList(upperMatch.endOfSecond() + 1,
+                upperMatch.endOfSecond() + tokensBetweenRight + 1);
 
         return containsFileEndToken(tokenLeft) || containsFileEndToken(tokenRight);
     }

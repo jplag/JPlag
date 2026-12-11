@@ -10,9 +10,10 @@ import org.junit.jupiter.api.Test;
 import de.jplag.JPlagResult;
 import de.jplag.Submission;
 import de.jplag.TestBase;
-import de.jplag.TokenPrinter;
+import de.jplag.TokenPrinterUtils;
 import de.jplag.exceptions.ExitException;
 import de.jplag.options.JPlagOptions;
+import de.jplag.optionsWithHelper.ParsingOptionsWith;
 
 /**
  * Special test case the does not really test anything but prints the tokens and the corresponding line of code.
@@ -28,7 +29,7 @@ class TokenPrinterTest extends TestBase {
     @Disabled("Not a meaningful test, used for designing the token set. Can be implemented for other languages.")
     @Test
     void printJavaFiles() {
-        printSubmissions(options -> options.withMinimumTokenMatch(MIN_TOKEN_MATCH));
+        printSubmissions(options -> ParsingOptionsWith.minimumTokenMatch(options, MIN_TOKEN_MATCH));
     }
 
     private void printSubmissions(Function<JPlagOptions, JPlagOptions> optionsCustomization) {
@@ -49,7 +50,7 @@ class TokenPrinterTest extends TestBase {
         System.out.println(LINE);
         System.out.println(LARGE_SPACE + submission.getName());
         System.out.println(LINE);
-        System.out.println(TokenPrinter.printTokens(submission.getTokenList(), submission.getRoot()));
+        System.out.println(TokenPrinterUtils.printTokensByFile(submission.getTokenList()));
     }
 
 }

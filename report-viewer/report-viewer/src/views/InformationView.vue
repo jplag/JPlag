@@ -1,46 +1,64 @@
 <template>
   <div
-    class="grid grid-cols-1 grid-rows-[auto_auto] gap-5 md:grid-cols-2 md:grid-rows-1 md:overflow-hidden print:grid-cols-1 print:grid-rows-[auto_auto]"
+    class="grid grid-cols-1 grid-rows-[auto_auto_auto] gap-5 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-y-2 md:overflow-hidden print:grid-cols-1 print:grid-rows-[auto_auto]"
   >
+    <div class="md:col-span-2">
+      <BackButton />
+    </div>
     <ContainerComponent class="infoContainer print:border-none!">
       <h2>Run Options:</h2>
 
       <ScrollableComponent class="grow px-4 pt-2">
-        <div class="space-y-2">
-          <TextInformation label="Language">{{ options.language }}</TextInformation>
-          <TextInformation label="Min Token Match">{{ options.minimumTokenMatch }}</TextInformation>
-          <TextInformation label="Submission Directories">{{
-            options.submissionDirectories.join(', ')
-          }}</TextInformation>
-          <TextInformation label="Old Directories">{{
-            options.oldSubmissionDirectories.join(', ')
-          }}</TextInformation>
-          <TextInformation label="Base Directory">{{
-            options.baseCodeSubmissionDirectory
-          }}</TextInformation>
-          <TextInformation label="Subdirectory Name">{{
-            options.subdirectoryName
-          }}</TextInformation>
-          <TextInformation label="File Extensions">{{
-            options.fileSuffixes.join(', ')
-          }}</TextInformation>
-          <TextInformation label="Exclusion File Name">{{
-            options.exclusionFileName
-          }}</TextInformation>
-          <TextInformation label="Similarity Metric">{{
-            MetricTypes.METRIC_MAP[options.similarityMetric].longName
-          }}</TextInformation>
-          <TextInformation label="Similarity Threshold">{{
-            options.similarityThreshold
-          }}</TextInformation>
-          <TextInformation label="Max Comparison Count">{{
-            options.maximumNumberOfComparisons
-          }}</TextInformation>
-          <TextInformation label="Result File Name">{{
-            reportStore().getReportFileName()
-          }}</TextInformation>
+        <div class="flex flex-col gap-5">
+          <div class="flex flex-col gap-2">
+            <h3 class="font-bold">Submission Files:</h3>
+            <TextInformation label="Submission Directories">{{
+              options.submissionFileOptions.submissionDirectories.join(', ')
+            }}</TextInformation>
+            <TextInformation label="Old Directories">{{
+              options.submissionFileOptions.oldSubmissionDirectories.join(', ')
+            }}</TextInformation>
+            <TextInformation label="Base Directory">{{
+              options.submissionFileOptions.baseCodeSubmissionDirectory
+            }}</TextInformation>
+            <TextInformation label="Subdirectory Name">{{
+              options.submissionFileOptions.subdirectoryName
+            }}</TextInformation>
+            <TextInformation label="Exclusion File Name">{{
+              options.submissionFileOptions.exclusionFileName
+            }}</TextInformation>
+          </div>
 
-          <div v-if="options.clusteringOptions.enabled" class="mt-5! space-y-2">
+          <div class="flex flex-col gap-2">
+            <h3 class="font-bold">Parsing:</h3>
+            <TextInformation label="Language">{{
+              options.parsingOptions.language
+            }}</TextInformation>
+            <TextInformation label="Min Token Match">{{
+              options.parsingOptions.minimumTokenMatch
+            }}</TextInformation>
+            <TextInformation label="File Suffixes">{{
+              options.parsingOptions.fileSuffixes.join(', ')
+            }}</TextInformation>
+            <TextInformation label="Similarity Metric">{{
+              MetricTypes.METRIC_MAP[options.parsingOptions.similarityMetric].longName
+            }}</TextInformation>
+            <TextInformation label="Similarity Threshold">{{
+              options.parsingOptions.similarityThreshold
+            }}</TextInformation>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <h3 class="font-bold">Reporting:</h3>
+            <TextInformation label="Max Comparison Count">{{
+              options.reportingOptions.maximumNumberOfComparisons
+            }}</TextInformation>
+            <TextInformation label="Result File Name">{{
+              reportStore().getReportFileName()
+            }}</TextInformation>
+          </div>
+
+          <div v-if="options.clusteringOptions.enabled" class="flex flex-col gap-2">
             <h3 class="font-bold">Clustering:</h3>
             <TextInformation label="Similarity Metric">{{
               MetricTypes.METRIC_MAP[options.clusteringOptions.similarityMetric].longName
@@ -88,7 +106,7 @@
             }}</TextInformation>
           </div>
 
-          <div v-if="options.mergingOptions.enabled" class="mt-5 space-y-2">
+          <div v-if="options.mergingOptions.enabled" class="flex flex-col gap-2">
             <h3 class="font-bold">Match Merging:</h3>
             <TextInformation label="Min Neighbor Length">{{
               options.mergingOptions.minimumNeighborLength
@@ -99,6 +117,22 @@
             <TextInformation label="Min Required Merges"
               >{{ options.mergingOptions.minimumRequiredMerges }} }}</TextInformation
             >
+          </div>
+
+          <div v-if="options.frequencyAnalysisOptions.enabled" class="flex flex-col gap-2">
+            <h3 class="font-bold">Frequency Analysis:</h3>
+            <TextInformation label="Frequency Analysis Strategy">{{
+              options.frequencyAnalysisOptions.frequencyStrategy
+            }}</TextInformation>
+            <TextInformation label="Frequency Strategy Min">{{
+              options.frequencyAnalysisOptions.frequencyStrategyMinValue
+            }}</TextInformation>
+            <TextInformation label="Weighting Function">{{
+              options.frequencyAnalysisOptions.weightingFunction
+            }}</TextInformation>
+            <TextInformation label="Weighting Factor">{{
+              options.frequencyAnalysisOptions.weightingFactor
+            }}</TextInformation>
           </div>
         </div>
       </ScrollableComponent>
@@ -111,8 +145,11 @@
         <TextInformation label="Date of Execution" class="pb-1">{{
           runInformation.dateOfExecution
         }}</TextInformation>
-        <TextInformation label="Execution Duration" class="pb-1"
-          >{{ runInformation.executionTime }} ms</TextInformation
+        <TextInformation label="Tokenization Duration" class="pb-1"
+          >{{ runInformation.tokenizationTime }} ms</TextInformation
+        >
+        <TextInformation label="Comparison Duration" class="pb-1"
+          >{{ runInformation.comparisonTime }} ms</TextInformation
         >
         <TextInformation label="Total Submissions" class="pb-1">{{
           reportStore().getSubmissionCount()
@@ -126,13 +163,13 @@
         <TextInformation label="Missing Comparisons" class="pb-1">{{
           missingComparisons
         }}</TextInformation>
-        <TextInformation label="Failed Submissions" class="pb-1">{{
-          runInformation.failedSubmissions.length > 0
-            ? runInformation.failedSubmissions
-                .map((s) => `${s.submissionId} (${stringifySubmissionState(s.submissionState)})`)
-                .join(', ')
-            : 'None'
-        }}</TextInformation>
+        <TextInformation label="Failed Submissions" class="pb-1">
+          <FailedSubmissionsDisplay
+            v-if="runInformation.failedSubmissions.length > 0"
+            :submissions="runInformation.failedSubmissions"
+          />
+          <span v-else>None</span>
+        </TextInformation>
       </ScrollableComponent>
     </ContainerComponent>
   </div>
@@ -140,11 +177,11 @@
 
 <script setup lang="ts">
 import { ContainerComponent, TextInformation, ScrollableComponent } from '@jplag/ui-components/base'
-import { MetricTypes } from '@jplag/ui-components/widget'
-import { SubmissionState } from '@jplag/model'
+import { FailedSubmissionsDisplay, MetricTypes } from '@jplag/ui-components/widget'
 import { reportStore } from '@/stores/reportStore'
 import { computed, onErrorCaptured } from 'vue'
 import { redirectOnError } from '@/router'
+import BackButton from '@/components/BackButton.vue'
 
 const runInformation = computed(() => reportStore().getRunInformation())
 const options = computed(() => reportStore().getCliOptions())
@@ -152,10 +189,6 @@ const options = computed(() => reportStore().getCliOptions())
 const missingComparisons = computed(
   () => runInformation.value.totalComparisons - reportStore().includedComparisonCount()
 )
-
-function stringifySubmissionState(reason: SubmissionState) {
-  return reason.toString().replace(/_/g, ' ').toLowerCase()
-}
 
 onErrorCaptured((error) => {
   redirectOnError(error, 'Error displaying information:\n', 'OverviewView', 'Back to overview')

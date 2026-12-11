@@ -1,12 +1,13 @@
 package de.jplag.testutils.datacollector;
 
-import java.io.File;
+import static org.junit.jupiter.api.Assertions.fail;
+
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-
-import org.junit.jupiter.api.Assertions;
 
 import de.jplag.Language;
 import de.jplag.ParsingException;
@@ -36,15 +37,15 @@ public class TokenPositionTestData implements TestData {
      * @param testFile The file containing the test specifications
      * @throws IOException If the file cannot be read
      */
-    public TokenPositionTestData(File testFile) throws IOException {
+    public TokenPositionTestData(Path testFile) throws IOException {
         this.sourceLines = new ArrayList<>();
         this.expectedTokens = new ArrayList<>();
-        this.descriptor = "(Token position file: " + testFile.getName() + ")";
-        this.fileName = testFile.getName();
+        this.descriptor = "(Token position file: " + testFile.getFileName() + ")";
+        this.fileName = testFile.getFileName().toString();
         this.readFile(testFile);
     }
 
-    private void readFile(File testFile) throws IOException {
+    private void readFile(Path testFile) throws IOException {
         List<String> testFileLines = FileUtils.readFileContent(testFile).lines().toList();
         int currentLine = 0;
 
@@ -56,21 +57,13 @@ public class TokenPositionTestData implements TestData {
                         currentLine++;
                     }
 
-                    case TOKEN_LINE_PREFIX -> {
-                        this.extractTokenData(sourceLine, currentLine);
-                        int column = sourceLine.indexOf(TOKEN_COLUMN_MARKER);
-                        String[] tokenDescriptionParts = sourceLine.split(" ", 0);
-
-                        String typeName = tokenDescriptionParts[tokenDescriptionParts.length - 2];
-                        int length = Integer.parseInt(tokenDescriptionParts[tokenDescriptionParts.length - 1]);
-                        this.expectedTokens.add(new TokenData(typeName, currentLine, column, currentLine, column + length));
-                    }
+                    case TOKEN_LINE_PREFIX -> this.extractTokenData(sourceLine, currentLine);
 
                     case COMMENT_LINE_PREFIX -> {
                         // Line is considered a comment
                     }
 
-                    default -> Assertions.fail(String.format(INVALID_LINE_ERROR_MESSAGE, this.descriptor, sourceLine));
+                    default -> fail(String.format(INVALID_LINE_ERROR_MESSAGE, this.descriptor, sourceLine));
                 }
             }
         }
@@ -78,20 +71,20 @@ public class TokenPositionTestData implements TestData {
 
     private void extractTokenData(String line, int currentSourceLine) {
         if (!line.matches(TOKEN_DEFINITION_LINE_REGEX)) {
-            Assertions.fail("Invalid line for token position test " + this.descriptor + " at line: " + line);
+            fail("Invalid line for token position test " + this.descriptor + " at line: " + line);
         }
 
-        int column = line.indexOf('|');
+        int column = line.indexOf(TOKEN_COLUMN_MARKER);
         String[] tokenDescriptionParts = line.split(" ", 0);
 
         String typeName = tokenDescriptionParts[tokenDescriptionParts.length - 2];
         int length = Integer.parseInt(tokenDescriptionParts[tokenDescriptionParts.length - 1]);
-        this.expectedTokens.add(new TokenData(typeName, currentSourceLine, column, currentSourceLine, column + length));
+        this.expectedTokens.add(new TokenData(typeName, currentSourceLine, column, currentSourceLine, column + length - 1));
     }
 
     @Override
     public List<Token> parseTokens(Language language) throws ParsingException, IOException {
-        File file = File.createTempFile("testSource", language.fileExtensions().getFirst());
+        Path file = Files.createTempFile("testSource", language.fileExtensions().getFirst());
         FileUtils.write(file, String.join(System.lineSeparator(), sourceLines));
         List<Token> tokens = language.parse(Collections.singleton(file), false);
         TemporaryFileHolder.addTemporaryFile(file);

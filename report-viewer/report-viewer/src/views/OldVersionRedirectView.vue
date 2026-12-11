@@ -32,7 +32,7 @@
           </p>
         </div>
         <a v-if="requestedVersion !== null" :href="buildOldVersionLink()">
-          <InteractableComponent class="border-accent-dark! bg-accent/50! mx-auto mt-2">
+          <InteractableComponent class="border-accent-dark! bg-accent-light/50! mx-auto mt-2">
             Open with old report viewer
           </InteractableComponent>
         </a>
@@ -58,7 +58,7 @@ const props = defineProps({
 })
 
 const uploadedVersion = computed(() => {
-  if (!props.version.match(/^\d+\.\d+\.\d+$/)) {
+  if (!/^\d+\.\d+\.\d+$/.exec(props.version)) {
     return Version.ERROR_VERSION
   }
   const parts = props.version.split('.').map(Number)

@@ -2,11 +2,11 @@ package de.jplag;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,7 +26,7 @@ import de.jplag.exceptions.SubmissionException;
 import de.jplag.logging.ProgressBar;
 import de.jplag.logging.ProgressBarLogger;
 import de.jplag.logging.ProgressBarType;
-import de.jplag.options.JPlagOptions;
+import de.jplag.options.SubmissionFileOptions;
 
 /**
  * This class is responsible for the creation of a {@link SubmissionSet}. It processes multiple root directories of
@@ -36,25 +37,14 @@ public class SubmissionSetBuilder {
 
     private static final Logger logger = LoggerFactory.getLogger(SubmissionSetBuilder.class);
 
-    private final JPlagOptions options;
+    private final SubmissionFileOptions submissionFileOptions;
 
     /**
      * Creates a builder for submission sets.
-     * @param language is the language of the submissions.
-     * @param options are the configured options.
-     * @deprecated in favor of {@link #SubmissionSetBuilder(JPlagOptions)}.
+     * @param submissionFileOptions are the configured options.
      */
-    @Deprecated(since = "4.3.0")
-    public SubmissionSetBuilder(Language language, JPlagOptions options) {
-        this(options.withLanguageOption(language));
-    }
-
-    /**
-     * Creates a builder for submission sets.
-     * @param options are the configured options.
-     */
-    public SubmissionSetBuilder(JPlagOptions options) {
-        this.options = options;
+    public SubmissionSetBuilder(SubmissionFileOptions submissionFileOptions) {
+        this.submissionFileOptions = submissionFileOptions;
     }
 
     /**
@@ -63,8 +53,8 @@ public class SubmissionSetBuilder {
      * @throws ExitException if the directory cannot be read.
      */
     public SubmissionSet buildSubmissionSet() throws ExitException {
-        Set<File> submissionDirectories = verifyRootDirectories(options.submissionDirectories(), true);
-        Set<File> oldSubmissionDirectories = verifyRootDirectories(options.oldSubmissionDirectories(), false);
+        Set<Path> submissionDirectories = verifyRootDirectories(submissionFileOptions.submissionDirectories(), true);
+        Set<Path> oldSubmissionDirectories = verifyRootDirectories(submissionFileOptions.oldSubmissionDirectories(), false);
         checkForNonOverlappingRootDirectories(submissionDirectories, oldSubmissionDirectories);
 
         // For backward compatibility, don't prefix submission names with their root directory
@@ -73,20 +63,23 @@ public class SubmissionSetBuilder {
         boolean multipleRoots = numberOfRootDirectories > 1;
 
         List<SubmissionFileData> submissionFiles = new ArrayList<>();
-        for (File submissionDirectory : submissionDirectories) {
+        for (Path submissionDirectory : submissionDirectories) {
             submissionFiles.addAll(listSubmissionFiles(submissionDirectory, true));
         }
-        for (File submissionDirectory : oldSubmissionDirectories) {
+        for (Path submissionDirectory : oldSubmissionDirectories) {
             submissionFiles.addAll(listSubmissionFiles(submissionDirectory, false));
         }
 
         ProgressBar progressBar = ProgressBarLogger.createProgressBar(ProgressBarType.LOADING, submissionFiles.size());
-        Map<File, Submission> foundSubmissions = new HashMap<>();
-        for (SubmissionFileData submissionFile : submissionFiles) {
-            processSubmissionFile(submissionFile, multipleRoots, foundSubmissions);
-            progressBar.step();
+        Map<Path, Submission> foundSubmissions = new HashMap<>();
+        try {
+            for (SubmissionFileData submissionFile : submissionFiles) {
+                processSubmissionFile(submissionFile, multipleRoots, foundSubmissions);
+                progressBar.step();
+            }
+        } finally {
+            progressBar.dispose();
         }
-        progressBar.dispose();
 
         Optional<Submission> baseCodeSubmission = loadBaseCode();
         baseCodeSubmission.ifPresent(baseSubmission -> foundSubmissions.remove(baseSubmission.getRoot()));
@@ -94,33 +87,27 @@ public class SubmissionSetBuilder {
         // Merge everything in a submission set.
         List<Submission> submissions = new ArrayList<>(foundSubmissions.values());
 
-        // Some languages expect a certain order, which is ensured here:
-        if (options.language().expectsSubmissionOrder()) {
-            List<File> rootFiles = foundSubmissions.values().stream().map(Submission::getRoot).toList();
-            rootFiles = options.language().customizeSubmissionOrder(rootFiles);
-            submissions = new ArrayList<>(rootFiles.stream().map(foundSubmissions::get).toList());
-        }
-        return new SubmissionSet(submissions, baseCodeSubmission.orElse(null), options);
+        return new SubmissionSet(submissions, baseCodeSubmission.orElse(null));
     }
 
     /**
      * Verify that the given root directories exist and have no duplicate entries.
      */
-    private Set<File> verifyRootDirectories(Set<File> rootDirectoryNames, boolean areNewDirectories) throws ExitException {
+    private Set<Path> verifyRootDirectories(Set<Path> rootDirectoryNames, boolean areNewDirectories) throws ExitException {
         if (areNewDirectories && rootDirectoryNames.isEmpty()) {
             throw new RootDirectoryException("No root directories specified with submissions to check for plagiarism!");
         }
 
-        Set<File> canonicalRootDirectories = HashSet.newHashSet(rootDirectoryNames.size());
-        for (final File rootDirectory : rootDirectoryNames) {
-            if (!rootDirectory.exists()) {
+        Set<Path> canonicalRootDirectories = HashSet.newHashSet(rootDirectoryNames.size());
+        for (final Path rootDirectory : rootDirectoryNames) {
+            if (!Files.exists(rootDirectory)) {
                 throw new RootDirectoryException(String.format("Root directory \"%s\" does not exist!", rootDirectory));
             }
-            if (!rootDirectory.isDirectory()) {
+            if (!Files.exists(rootDirectory)) {
                 throw new RootDirectoryException(String.format("Root directory \"%s\" is not a directory!", rootDirectory));
             }
 
-            File canonicalRootDirectory = makeCanonical(rootDirectory,
+            Path canonicalRootDirectory = makeCanonical(rootDirectory,
                     it -> new RootDirectoryException("Cannot read root directory: " + rootDirectory, it));
             if (!canonicalRootDirectories.add(canonicalRootDirectory)) {
                 // Root directory was already added, report a warning.
@@ -135,18 +122,18 @@ public class SubmissionSetBuilder {
      * @param submissionDirectories directories of submissions which should be checked for plagiarism
      * @param oldSubmissionDirectories directories of submissions which are considered possible sources of plagiarism
      */
-    private void checkForNonOverlappingRootDirectories(Set<File> submissionDirectories, Set<File> oldSubmissionDirectories) {
+    private void checkForNonOverlappingRootDirectories(Set<Path> submissionDirectories, Set<Path> oldSubmissionDirectories) {
 
-        Set<File> commonRootdirectories = new HashSet<>(submissionDirectories);
-        commonRootdirectories.retainAll(oldSubmissionDirectories);
-        if (commonRootdirectories.isEmpty()) {
+        Set<Path> commonRootDirectories = new HashSet<>(submissionDirectories);
+        commonRootDirectories.retainAll(oldSubmissionDirectories);
+        if (commonRootDirectories.isEmpty()) {
             return;
         }
 
         // As old submission directories are only read while new submission directories are both read and checked, the
         // former use can be removed without affecting the result of the checks.
-        oldSubmissionDirectories.removeAll(commonRootdirectories);
-        for (File rootDirectory : commonRootdirectories) {
+        oldSubmissionDirectories.removeAll(commonRootDirectories);
+        for (Path rootDirectory : commonRootDirectories) {
             logger.warn(
                     "Root directory \"{}\" is specified both for plagiarism checking and for prior submissions, will perform plagiarism checking only.",
                     rootDirectory);
@@ -154,23 +141,23 @@ public class SubmissionSetBuilder {
     }
 
     private Optional<Submission> loadBaseCode() throws ExitException {
-        if (!options.hasBaseCode()) {
+        if (!submissionFileOptions.hasBaseCode()) {
             return Optional.empty();
         }
 
-        File baseCodeSubmissionDirectory = options.baseCodeSubmissionDirectory();
-        if (!baseCodeSubmissionDirectory.exists()) {
+        Path baseCodeSubmissionDirectory = submissionFileOptions.baseCodeSubmissionDirectory();
+        if (!Files.exists(baseCodeSubmissionDirectory)) {
             throw new BasecodeException("Basecode directory \"%s\" does not exist".formatted(baseCodeSubmissionDirectory));
         }
 
         if (isFileExcluded(baseCodeSubmissionDirectory)) { // Stating an excluded path as basecode isn't very useful.
-            throw new BasecodeException("Exclude submission: " + baseCodeSubmissionDirectory.getName());
+            throw new BasecodeException("Exclude submission: " + baseCodeSubmissionDirectory.getFileName());
         }
-        if (baseCodeSubmissionDirectory.isFile() && !hasValidSuffix(baseCodeSubmissionDirectory)) {
-            throw new BasecodeException("Ignore submission with invalid extension or suffix: " + baseCodeSubmissionDirectory.getName());
+        if (Files.isRegularFile(baseCodeSubmissionDirectory)) {
+            throw new BasecodeException("Ignore submission with invalid extension or suffix: " + baseCodeSubmissionDirectory.getFileName());
         }
 
-        Submission baseCodeSubmission = processSubmission(baseCodeSubmissionDirectory.getName(), baseCodeSubmissionDirectory, false);
+        Submission baseCodeSubmission = processSubmission(baseCodeSubmissionDirectory.getFileName().toString(), baseCodeSubmissionDirectory, false);
         logger.info("Basecode directory \"{}\" will be used.", baseCodeSubmission.getName());
         return Optional.of(baseCodeSubmission);
     }
@@ -183,20 +170,14 @@ public class SubmissionSetBuilder {
      * @return the submission file data for each single-file submission
      * @throws RootDirectoryException if #rootDirectory is not a valid path or an I/O error occurs.
      */
-    private List<SubmissionFileData> listSubmissionFiles(File rootDirectory, boolean isNew) throws RootDirectoryException {
-        if (!rootDirectory.isDirectory()) {
+    private List<SubmissionFileData> listSubmissionFiles(Path rootDirectory, boolean isNew) throws RootDirectoryException {
+        if (!Files.isDirectory(rootDirectory)) {
             throw new AssertionError("Given root is not a directory.");
         }
 
-        try {
-            File[] files = rootDirectory.listFiles();
-            if (files == null) {
-                throw new RootDirectoryException("Cannot list files of the root directory!");
-            }
-
-            return Arrays.stream(files).sorted(Comparator.comparing(File::getName)).map(it -> new SubmissionFileData(it, rootDirectory, isNew))
-                    .toList();
-        } catch (SecurityException exception) {
+        try (Stream<Path> files = Files.list(rootDirectory)) {
+            return files.map(it -> new SubmissionFileData(it, rootDirectory, isNew)).toList();
+        } catch (SecurityException | IOException exception) {
             throw new RootDirectoryException("Cannot list files of the root directory! " + exception.getMessage(), exception);
         }
     }
@@ -209,59 +190,43 @@ public class SubmissionSetBuilder {
      * @return The entry converted to a submission.
      * @throws ExitException when an error has been found while processing the entry.
      */
-    private Submission processSubmission(String submissionName, File submissionFile, boolean isNew) throws ExitException {
-        File file = submissionFile;
-        if (file.isDirectory() && options.subdirectoryName() != null) {
+    private Submission processSubmission(String submissionName, Path submissionFile, boolean isNew) throws ExitException {
+        Path file = submissionFile;
+        if (Files.isDirectory(file) && submissionFileOptions.subdirectoryName() != null) {
             // Use subdirectory instead
-            file = new File(file, options.subdirectoryName());
+            file = file.resolve(submissionFileOptions.subdirectoryName());
 
-            if (!file.exists()) {
-                throw new SubmissionException(
-                        String.format("Submission %s does not contain the given subdirectory '%s'", submissionName, options.subdirectoryName()));
+            if (!Files.exists(file)) {
+                throw new SubmissionException(String.format("Submission %s does not contain the given subdirectory '%s'", submissionName,
+                        submissionFileOptions.subdirectoryName()));
             }
 
-            if (!file.isDirectory()) {
-                throw new SubmissionException(String.format("The given subdirectory '%s' is not a directory!", options.subdirectoryName()));
+            if (!Files.isDirectory(file)) {
+                throw new SubmissionException(
+                        String.format("The given subdirectory '%s' is not a directory!", submissionFileOptions.subdirectoryName()));
             }
         }
 
         file = makeCanonical(file, it -> new SubmissionException("Cannot create submission: " + submissionName, it));
-        return new Submission(submissionName, file, isNew, parseFilesRecursively(file), options.language());
+        return new Submission(submissionName, file, isNew, listFilesRecursively(file));
     }
 
-    private void processSubmissionFile(SubmissionFileData file, boolean multipleRoots, Map<File, Submission> foundSubmissions) throws ExitException {
+    private void processSubmissionFile(SubmissionFileData file, boolean multipleRoots, Map<Path, Submission> foundSubmissions) throws ExitException {
         if (isFileExcluded(file.submissionFile())) {
-            logger.error("Exclude submission: {}", file.submissionFile().getName());
-        } else if (file.submissionFile().isFile() && !hasValidSuffix(file.submissionFile())) {
-            logger.error("Ignore submission with invalid extension or suffix: {}", file.submissionFile().getName());
+            logger.error("Exclude submission: {}", file.submissionFile().getFileName());
         } else {
-            String rootDirectoryPrefix = multipleRoots ? file.rootDirectory().getName() + File.separator : "";
-            String submissionName = rootDirectoryPrefix + file.submissionFile().getName();
+            String rootDirectoryPrefix = multipleRoots ? file.rootDirectory().getFileName() + File.separator : "";
+            String submissionName = rootDirectoryPrefix + file.submissionFile().getFileName();
             Submission submission = processSubmission(submissionName, file.submissionFile(), file.isNew());
             foundSubmissions.put(submission.getRoot(), submission);
         }
     }
 
     /**
-     * Checks if a file has a valid file extension for the current language or ends in a specified suffix.
-     * @param file is the file to check.
-     * @return true if the file matches the file extension or suffix.
-     */
-    private boolean hasValidSuffix(File file) {
-        List<String> validSuffixes = options.fileSuffixes();
-
-        // This is the case if either the language modules or the CLI did not set the valid suffixes array in options
-        if (validSuffixes == null || validSuffixes.isEmpty()) {
-            return true;
-        }
-        return validSuffixes.stream().anyMatch(suffix -> file.getName().toLowerCase().endsWith(suffix.toLowerCase()));
-    }
-
-    /**
      * Checks if a file is excluded or not.
      */
-    private boolean isFileExcluded(File file) {
-        return options.excludedFiles().stream().anyMatch(excludedName -> file.getName().endsWith(excludedName));
+    private boolean isFileExcluded(Path file) {
+        return submissionFileOptions.excludedFiles().stream().anyMatch(excludedName -> file.getFileName().toString().endsWith(excludedName));
     }
 
     /**
@@ -272,36 +237,33 @@ public class SubmissionSetBuilder {
      * @param file - File to start the scan from.
      * @return a list of nested files.
      */
-    private Collection<File> parseFilesRecursively(File file) {
+    private Collection<Path> listFilesRecursively(Path file) {
         if (isFileExcluded(file)) {
             return Collections.emptyList();
         }
 
-        if (file.isFile() && hasValidSuffix(file)) {
+        if (Files.isRegularFile(file)) {
             return Collections.singletonList(file);
         }
+        try (Stream<Path> nestedFileNames = Files.list(file)) {
+            Collection<Path> files = new ArrayList<>();
 
-        String[] nestedFileNames = file.list();
+            for (Path fileName : nestedFileNames.toList()) {
+                files.addAll(listFilesRecursively(file.resolve(fileName)));
+            }
 
-        if (nestedFileNames == null) {
+            return files;
+        } catch (IOException _) {
             return Collections.emptyList();
         }
-
-        Collection<File> files = new ArrayList<>();
-
-        for (String fileName : nestedFileNames) {
-            files.addAll(parseFilesRecursively(new File(file, fileName)));
-        }
-
-        return files;
     }
 
     /**
      * Computes the canonical file of a file, if an exception is thrown it is wrapped accordingly and re-thrown.
      */
-    private File makeCanonical(File file, Function<Exception, ExitException> exceptionWrapper) throws ExitException {
+    private Path makeCanonical(Path file, Function<Exception, ExitException> exceptionWrapper) throws ExitException {
         try {
-            return file.getCanonicalFile();
+            return file.toRealPath();
         } catch (IOException exception) {
             throw exceptionWrapper.apply(exception);
         }

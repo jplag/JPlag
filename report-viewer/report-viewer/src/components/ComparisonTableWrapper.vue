@@ -12,6 +12,7 @@
     :get-plain-display-name="reportStore().getPlainDisplayName"
     :is-anonymous="reportStore().isAnonymized"
     :all-are-anonymized="reportStore().allAreAnonymized()"
+    :secondary-metrics="reportStore().secondaryMetrics"
     class="min-h-0 max-w-full flex-1 print:min-h-full print:grow"
     @change-anonymous="(id) => reportStore().toggleAnonymous(id)"
     @change-anonymous-for-all="reportStore().toggleAnonymousForAll()"
@@ -63,7 +64,7 @@ watch(
       .trimEnd()
       .toLowerCase()
       .split(/ +/g)
-      .map((s) => s.trim().replace(/,/g, ''))
+      .map((s) => s.trim().replaceAll(',', ''))
     if (searchParts.length == 0) {
       return
     }

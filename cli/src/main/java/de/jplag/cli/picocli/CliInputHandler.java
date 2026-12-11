@@ -6,14 +6,15 @@ import static picocli.CommandLine.Model.UsageMessageSpec.SECTION_KEY_OPTION_LIST
 import static picocli.CommandLine.Model.UsageMessageSpec.SECTION_KEY_SYNOPSIS;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.stream.Collectors;
 
+import de.jplag.JPlag;
 import de.jplag.Language;
 import de.jplag.LanguageLoader;
 import de.jplag.cli.CliException;
@@ -76,12 +77,15 @@ public class CliInputHandler {
             }
             return it;
         }).collect(Collectors.joining(System.lineSeparator())) + System.lineSeparator());
-        cli.getHelpSectionMap().put(SECTION_KEY_COMMAND_LIST_HEADING, help -> "Languages:" + System.lineSeparator());
+        cli.getHelpSectionMap().put(SECTION_KEY_COMMAND_LIST_HEADING, _ -> "Languages:" + System.lineSeparator());
 
-        buildSubcommands().forEach(cli::addSubcommand);
+        for (CommandLine.Model.CommandSpec subcommand : buildSubcommands()) {
+            cli.addSubcommand(subcommand).setHelpFactory(new HelpFactory());
+        }
 
+        cli.getCommandSpec().version("JPlag version " + JPlag.JPLAG_VERSION.toString());
         cli.getHelpSectionMap().put(SECTION_KEY_SYNOPSIS, help -> help.synopsis(help.synopsisHeadingLength()) + generateDescription());
-        cli.getHelpSectionMap().put(SECTION_KEY_DESCRIPTION_HEADING, help -> OPTION_LIST_HEADING);
+        cli.getHelpSectionMap().put(SECTION_KEY_DESCRIPTION_HEADING, _ -> OPTION_LIST_HEADING);
         cli.setAllowSubcommandsAsOptionParameters(true);
 
         return cli;
@@ -95,12 +99,23 @@ public class CliInputHandler {
                 command.addOption(CommandLine.Model.OptionSpec.builder(option.getNameAsUnixParameter()).type(option.getType().getJavaType())
                         .description(option.getDescription()).build());
             }
-            command.mixinStandardHelpOptions(true);
-            command.addPositional(
-                    CommandLine.Model.PositionalParamSpec.builder().type(List.class).auxiliaryTypes(File.class).hidden(true).required(false).build());
+            command.version(language.getVersionFlagInformation());
+            command.addMixin("root", buildRootParametersForSubcommands());
 
             return command;
         }).toList();
+    }
+
+    private CommandLine.Model.CommandSpec buildRootParametersForSubcommands() {
+        CommandLine.Model.CommandSpec originalOptions = CommandLine.Model.CommandSpec.forAnnotatedObject(this.options);
+        CommandLine.Model.CommandSpec hiddenOptions = CommandLine.Model.CommandSpec.create();
+        for (CommandLine.Model.OptionSpec option : originalOptions.options()) {
+            hiddenOptions.addOption(CommandLine.Model.OptionSpec.builder(option).hidden(true).required(false).build());
+        }
+        for (CommandLine.Model.PositionalParamSpec parameter : originalOptions.positionalParameters()) {
+            hiddenOptions.addPositional(CommandLine.Model.PositionalParamSpec.builder(parameter).hidden(true).required(false).build());
+        }
+        return hiddenOptions;
     }
 
     /**
@@ -111,22 +126,60 @@ public class CliInputHandler {
     public boolean parse() throws CliException {
         try {
             this.parseResult = this.commandLine.parseArgs(args);
-            if (this.parseResult.isUsageHelpRequested()
-                    || this.parseResult.subcommand() != null && this.parseResult.subcommand().isUsageHelpRequested()) {
-                commandLine.getExecutionStrategy().execute(this.parseResult);
-                return true;
+            HelpType helpType = getRequestedHelpType();
+            if (helpType == HelpType.NONE) {
+                return false;
             }
+
+            CommandLine helpTarget = getCommandRequestingHelp();
+
+            if (helpType == HelpType.USAGE) {
+                helpTarget.usage(commandLine.getOut(), commandLine.getColorScheme());
+            }
+
+            if (helpType == HelpType.VERSION) {
+                helpTarget.printVersionHelp(commandLine.getOut(), commandLine.getColorScheme().ansi());
+            }
+            return true;
         } catch (CommandLine.ParameterException e) {
-            if (e.getArgSpec() != null && e.getArgSpec().isOption()
-                    && Arrays.asList(((CommandLine.Model.OptionSpec) e.getArgSpec()).names()).contains("-l")) {
-                throw new CliException(String.format(UNKNOWN_LANGUAGE_EXCEPTION, e.getValue(),
-                        String.join(", ", LanguageLoader.getAllAvailableLanguageIdentifiers())));
-            }
-            throw new CliException("Error during parsing", e);
+            throw translateParameterException(e);
         } catch (CommandLine.PicocliException e) {
-            throw new CliException("Error during parsing", e);
+            throw translateGenericParsingException(e);
         }
-        return false;
+    }
+
+    private HelpType getRequestedHelpType() {
+        if (parseResult.isUsageHelpRequested() || (parseResult.subcommand() != null && parseResult.subcommand().isUsageHelpRequested())) {
+            return HelpType.USAGE;
+        }
+
+        if (parseResult.isVersionHelpRequested() || (parseResult.subcommand() != null && parseResult.subcommand().isVersionHelpRequested())) {
+            return HelpType.VERSION;
+        }
+
+        return HelpType.NONE;
+    }
+
+    private CommandLine getCommandRequestingHelp() {
+        if (parseResult.subcommand() != null) {
+            return parseResult.subcommand().asCommandLineList().get(0);
+        } else if (parseResult.hasMatchedOption(CliOptions.LANG_FULL_NAME)) {
+            return commandLine.getSubcommands().get(options.language.getIdentifier());
+        }
+        return commandLine;
+    }
+
+    private CliException translateParameterException(CommandLine.ParameterException e) {
+        if (e.getArgSpec() != null && e.getArgSpec().isOption()
+                && Arrays.asList(((CommandLine.Model.OptionSpec) e.getArgSpec()).names()).contains("-l")) {
+            return new CliException(
+                    String.format(UNKNOWN_LANGUAGE_EXCEPTION, e.getValue(), String.join(", ", LanguageLoader.getAllAvailableLanguageIdentifiers())));
+        }
+        return translateGenericParsingException(e);
+    }
+
+    private CliException translateGenericParsingException(Throwable baseException) {
+        return new CliException("Error during parsing", baseException);
     }
 
     /**
@@ -160,16 +213,6 @@ public class CliInputHandler {
         return language;
     }
 
-    /**
-     * @return The submission directories configured for the subcommand, if one has been given.
-     */
-    public List<File> getSubcommandSubmissionDirectories() {
-        if (this.parseResult.subcommand() != null && this.parseResult.subcommand().hasMatchedPositional(0)) {
-            return this.parseResult.subcommand().matchedPositional(0).getValue();
-        }
-        return Collections.emptyList();
-    }
-
     private String generateDescription() {
         var randomDescription = DESCRIPTIONS[RANDOM.nextInt(DESCRIPTIONS.length)];
         return String.format(DESCRIPTION_PATTERN, randomDescription, CREDITS);
@@ -180,7 +223,7 @@ public class CliInputHandler {
      * @return The file to show
      * @throws CliException If multiple options would be valid
      */
-    public File getFileForViewMode() throws CliException {
+    public Path getFileForViewMode() throws CliException {
         List<File> validOptions = new ArrayList<>(List.of(this.options.rootDirectory));
 
         validOptions.addAll(List.of(this.options.newDirectories));
@@ -192,8 +235,14 @@ public class CliInputHandler {
 
         return switch (validOptions.size()) {
             case 0 -> null;
-            case 1 -> validOptions.getFirst();
+            case 1 -> validOptions.getFirst().toPath();
             default -> throw new CliException(AMBIGUOUS_VIEW_FILE);
         };
+    }
+
+    private enum HelpType {
+        NONE,
+        USAGE,
+        VERSION
     }
 }

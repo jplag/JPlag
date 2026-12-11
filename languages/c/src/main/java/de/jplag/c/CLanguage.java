@@ -1,6 +1,6 @@
 package de.jplag.c;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 
@@ -37,7 +37,12 @@ public class CLanguage implements Language {
     }
 
     @Override
-    public List<Token> parse(Set<File> files, boolean normalize) throws ParsingException {
+    public String getVersionFlagInformation() {
+        return "Can parse code up to C99";
+    }
+
+    @Override
+    public List<Token> parse(Set<Path> files, boolean normalize) throws ParsingException {
         return new Scanner().scan(files);
     }
 }

@@ -67,7 +67,7 @@ public class LongestCommonSubsequenceSearch {
         JPlagComparison comparison = comparisonAlgorithm.compare(first, second);
         logger.trace("Comparing {}-{}: {}", first.getName(), second.getName(), comparison.similarity());
 
-        if (options.similarityMetric().isAboveThreshold(comparison, options.similarityThreshold())) {
+        if (options.parsingOptions().similarityMetric().isAboveThreshold(comparison, options.parsingOptions().similarityThreshold())) {
             return Optional.of(comparison);
         }
         return Optional.empty();
@@ -136,7 +136,7 @@ public class LongestCommonSubsequenceSearch {
         }
 
         long durationInMilliseconds = System.currentTimeMillis() - startTimeMillis;
-        return new JPlagResult(comparisons, submissionSet, durationInMilliseconds, options);
+        return new JPlagResult(comparisons, submissionSet, submissionSet.getTokenizationDuration(), durationInMilliseconds, options);
     }
 
 }

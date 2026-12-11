@@ -6,6 +6,7 @@
   <div class="flex max-h-full flex-col overflow-hidden">
     <div v-if="selectedOptions.length > 0" class="flex max-h-full grow flex-col overflow-hidden">
       <DropDownSelector
+        id="cluster-base-submission"
         :options="selectedOptions"
         :get-display-name="getDisplayName"
         @selection-changed="(value) => (idOfShownSubmission = value)"
@@ -13,7 +14,7 @@
       <div class="flex min-h-0 grow justify-center">
         <Radar :data="chartData" :options="radarChartOptions" />
       </div>
-      <div class="text-xs font-bold text-gray-500 dark:text-gray-400 print:hidden">
+      <div class="text-gray text-xs font-bold print:hidden">
         <p>
           This Chart shows the average similarity of the selected submission to the other
           submissions in the cluster. <br />
@@ -34,7 +35,7 @@
         </p>
       </div>
     </div>
-    <div v-else class="text-xs font-bold text-gray-500 dark:text-gray-400">
+    <div v-else class="text-gray text-xs font-bold">
       <p>
         This cluster does not have enough members with enough comparisons to provide a
         visualization. <br />
@@ -97,7 +98,7 @@ const labels = computed(() => {
   return matchedWith.map((m) => props.getDisplayName(m))
 })
 
-const dataSet = computed(() => {
+const dataset = computed(() => {
   let data = new Array<number>()
   props.cluster.members
     .get(idOfShownSubmission.value)
@@ -148,7 +149,7 @@ const chartData: Ref<ChartData<'radar', (number | null)[]>> = computed(() => {
       {
         ...radarChartStyle,
         label: props.getDisplayName(idOfShownSubmission.value),
-        data: dataSet.value
+        data: dataset.value
       }
     ]
   }

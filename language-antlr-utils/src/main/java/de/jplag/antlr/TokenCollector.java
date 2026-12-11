@@ -1,7 +1,8 @@
 package de.jplag.antlr;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
@@ -22,7 +23,7 @@ public class TokenCollector {
 
     private final List<Token> collected;
     private final boolean extractsSemantics;
-    private File file;
+    private Path file;
 
     /**
      * @param extractsSemantics If semantics are extracted
@@ -49,8 +50,8 @@ public class TokenCollector {
         org.antlr.v4.runtime.Token antlrEndToken = extractEndToken.apply(entity);
         int startLine = antlrToken.getLine();
         int startColumn = antlrToken.getCharPositionInLine() + 1;
-        int endLine = antlrEndToken.getLine();
-        int endColumn = antlrEndToken.getCharPositionInLine() + 1;
+        int endLine = calculateEndLineNumber(antlrEndToken);
+        int endColumn = calculateEndColumnNumber(antlrEndToken);
         int length = antlrEndToken.getStopIndex() - antlrToken.getStartIndex() + 1;
         Token token;
         if (extractsSemantics) {
@@ -69,7 +70,7 @@ public class TokenCollector {
         addToken(token);
     }
 
-    void enterFile(File newFile) {
+    void enterFile(Path newFile) {
         this.file = newFile;
     }
 
@@ -80,5 +81,36 @@ public class TokenCollector {
 
     private void addToken(Token token) {
         this.collected.add(token);
+    }
+
+    private int calculateEndLineNumber(org.antlr.v4.runtime.Token token) {
+        String[] lines = token.getText().split("\n", -1);
+        if (lines.length > 1 && lines[lines.length - 1].isEmpty()) { // Ends on linebreak
+            lines = Arrays.copyOf(lines, lines.length - 1);
+        }
+
+        return token.getLine() + lines.length - 1;
+    }
+
+    private int calculateEndColumnNumber(org.antlr.v4.runtime.Token token) {
+        String[] lines = token.getText().split("\n", -1);
+        if (lines.length > 1 && lines[lines.length - 1].isEmpty()) { // Ends on linebreak
+            lines = Arrays.copyOf(lines, lines.length - 1);
+        }
+
+        switch (lines.length) {
+            case 0 -> { // This case should not be possible, since {@link String#split(String, int)} with limit -1 returns at least one element
+                return 0;
+            }
+            case 1 -> {
+                if (lines[0].isEmpty()) {
+                    return token.getCharPositionInLine() + 1;
+                }
+                return token.getCharPositionInLine() + lines[0].length();
+            }
+            default -> {
+                return lines[lines.length - 1].length() + 1;
+            }
+        }
     }
 }

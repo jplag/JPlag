@@ -1,6 +1,7 @@
 package de.jplag;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -15,10 +16,10 @@ import de.jplag.comparison.LongestCommonSubsequenceSearch;
 import de.jplag.exceptions.ExitException;
 import de.jplag.exceptions.RootDirectoryException;
 import de.jplag.exceptions.SubmissionException;
-import de.jplag.highlightextraction.MatchWeighting;
+import de.jplag.frequency.FrequencyAnalysis;
 import de.jplag.merging.MatchMerging;
 import de.jplag.options.JPlagOptions;
-import de.jplag.reporting.reportobject.model.Version;
+import de.jplag.options.SubmissionFileOptions;
 
 /**
  * Main class for JPlag. Manages the whole source code plagiarism detection pipeline. Provides methods to run
@@ -78,12 +79,14 @@ public class JPlag {
         checkForConfigurationConsistency(options);
 
         // Parse and validate submissions.
-        SubmissionSetBuilder builder = new SubmissionSetBuilder(options);
+        SubmissionSetBuilder builder = new SubmissionSetBuilder(options.submissionFileOptions());
         SubmissionSet submissionSet = builder.buildSubmissionSet();
+        submissionSet.parse(options.parsingOptions());
 
         LongestCommonSubsequenceSearch comparisonStrategy = new LongestCommonSubsequenceSearch(options);
 
-        if (options.normalize() && options.language().supportsNormalization() && options.language().requiresCoreNormalization()) {
+        if (options.parsingOptions().normalize() && options.parsingOptions().language().supportsNormalization()
+                && options.parsingOptions().language().requiresCoreNormalization()) {
             submissionSet.normalizeSubmissions();
         }
         int submissionCount = submissionSet.numberOfSubmissions();
@@ -96,17 +99,15 @@ public class JPlag {
 
         // Use Match Merging against obfuscation
         if (options.mergingOptions().enabled()) {
-            result = new MatchMerging(options).mergeMatchesOf(result);
+            result = new MatchMerging(options.mergingOptions(), options.parsingOptions()).mergeMatchesOf(result);
         }
 
         if (options.frequencyAnalysisOptions().enabled()) {
-            MatchWeighting matchWeighter = new MatchWeighting(options.frequencyAnalysisOptions());
-            List<JPlagComparison> frequencyWeightedComparisons = matchWeighter.useMatchFrequencyToInfluenceSimilarity(result);
-            result = new JPlagResult(frequencyWeightedComparisons, submissionSet, result.getDuration(), options);
+            result = FrequencyAnalysis.applyFrequencyWeighting(result, options.frequencyAnalysisOptions());
         }
 
         if (logger.isInfoEnabled()) {
-            logger.info("Total time for comparing submissions: {}", TimeUtil.formatDuration(result.getDuration()));
+            logger.info("Total time for comparing submissions: {}", TimeUtil.formatDuration(result.getComparisonDuration()));
         }
         result.setClusteringResult(ClusteringFactory.getClusterings(result.getAllComparisons(), options.clusteringOptions()));
 
@@ -119,34 +120,34 @@ public class JPlag {
         List<Submission> skippedSubmissions = submissionSet.getInvalidSubmissions();
         if (!skippedSubmissions.isEmpty()) {
             logger.warn("{} submissions were skipped (see errors above): {}", skippedSubmissions.size(), skippedSubmissions);
-            if (options.debugParser()) {
+            if (options.parsingOptions().debugParser()) {
                 logger.warn("Erroneous submissions were copied to {}", new File(JPlagOptions.ERROR_FOLDER).getAbsolutePath());
             }
         }
     }
 
     private static void checkForConfigurationConsistency(JPlagOptions options) throws RootDirectoryException {
-        if (options.normalize() && !options.language().supportsNormalization()) {
-            logger.error("The language {} cannot be used with normalization.", options.language().getName());
+        if (options.parsingOptions().normalize() && !options.parsingOptions().language().supportsNormalization()) {
+            logger.error("The language module {} does not support normalization.", options.parsingOptions().language().getName());
         }
 
-        List<String> duplicateNames = getDuplicateSubmissionFolderNames(options);
+        List<String> duplicateNames = getDuplicateSubmissionFolderNames(options.submissionFileOptions());
         if (!duplicateNames.isEmpty()) {
             throw new RootDirectoryException(String.format("Duplicate root directory names found: %s", String.join(", ", duplicateNames)));
         }
     }
 
-    private static List<String> getDuplicateSubmissionFolderNames(JPlagOptions options) {
+    private static List<String> getDuplicateSubmissionFolderNames(SubmissionFileOptions options) {
         List<String> duplicateNames = new ArrayList<>();
-        Set<String> alreadyFoundNames = new HashSet<>();
-        for (File file : options.submissionDirectories()) {
-            if (!alreadyFoundNames.add(file.getName())) {
-                duplicateNames.add(file.getName());
+        Set<Path> alreadyFoundNames = new HashSet<>();
+        for (Path file : options.submissionDirectories()) {
+            if (!alreadyFoundNames.add(file.getFileName())) {
+                duplicateNames.add(file.getFileName().toString());
             }
         }
-        for (File file : options.oldSubmissionDirectories()) {
-            if (!alreadyFoundNames.add(file.getName())) {
-                duplicateNames.add(file.getName());
+        for (Path file : options.oldSubmissionDirectories()) {
+            if (!alreadyFoundNames.add(file.getFileName())) {
+                duplicateNames.add(file.getFileName().toString());
             }
         }
         return duplicateNames;

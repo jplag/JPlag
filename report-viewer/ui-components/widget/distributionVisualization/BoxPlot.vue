@@ -5,7 +5,11 @@
       <div v-if="!loaded">Could not display boxplot</div>
     </div>
 
-    <BoxPlotDiagramOptions v-model:metric="metric" class="grow print:grow-0" />
+    <BoxPlotDiagramOptions
+      v-model:metric="metric"
+      :secondary-metrics="secondaryMetrics"
+      class="grow print:grow-0"
+    />
   </div>
 </template>
 
@@ -32,6 +36,10 @@ const props = defineProps({
   useDarkMode: {
     type: Boolean,
     default: false
+  },
+  secondaryMetrics: {
+    type: Object as PropType<Set<MetricJsonIdentifier>>,
+    default: () => new Set()
   }
 })
 
@@ -53,7 +61,7 @@ const median = computed(() => {
     }
     i += distribution.value[j]
   }
-  return NaN
+  return Number.NaN
 })
 const q1 = computed(() => {
   let i = 0
@@ -63,7 +71,7 @@ const q1 = computed(() => {
     }
     i += distribution.value[j]
   }
-  return NaN
+  return Number.NaN
 })
 const q3 = computed(() => {
   let i = 0
@@ -73,7 +81,7 @@ const q3 = computed(() => {
     }
     i += distribution.value[j]
   }
-  return NaN
+  return Number.NaN
 })
 const iqr = computed(() => q3.value - q1.value)
 const minValueInData = computed(() => {
@@ -82,7 +90,7 @@ const minValueInData = computed(() => {
       return i
     }
   }
-  return NaN
+  return Number.NaN
 })
 const maxValueInData = computed(() => {
   for (let i = distribution.value.length - 1; i >= 0; i--) {
@@ -90,7 +98,7 @@ const maxValueInData = computed(() => {
       return i
     }
   }
-  return NaN
+  return Number.NaN
 })
 const min = computed(() => Math.max(q1.value - 1.5 * iqr.value, minValueInData.value))
 const max = computed(() => Math.min(q3.value + 1.5 * iqr.value, maxValueInData.value))
@@ -101,7 +109,7 @@ const avg = computed(() => {
       sum += i * distribution.value[i]
     }
   }
-  return totalValues.value > 0 ? sum / totalValues.value : NaN
+  return totalValues.value > 0 ? sum / totalValues.value : Number.NaN
 })
 const outliers = computed(() => {
   const outliers = []

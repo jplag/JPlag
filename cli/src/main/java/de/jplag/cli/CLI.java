@@ -1,8 +1,8 @@
 package de.jplag.cli;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 
 import de.jplag.JPlag;
 import de.jplag.JPlagResult;
+import de.jplag.LanguageLoader;
 import de.jplag.cli.logger.CliProgressBarProvider;
 import de.jplag.cli.logger.CollectedLogger;
 import de.jplag.cli.logger.CollectedLoggerFactory;
@@ -36,7 +37,11 @@ public final class CLI {
 
     private static final String ZIP_FILE_EXTENSION = ".zip";
 
+    private static final String JPLAG_MODULES_KEY = "JPLAG_MODULES";
+
     private final CliInputHandler inputHandler;
+
+    private final List<AutoCloseable> toCloseAfterRun;
 
     /**
      * Creates a cli.
@@ -44,6 +49,7 @@ public final class CLI {
      */
     public CLI(String[] args) {
         this.inputHandler = new CliInputHandler(args);
+        this.toCloseAfterRun = new ArrayList<>();
     }
 
     /**
@@ -98,6 +104,13 @@ public final class CLI {
             }
             hadErrors = true;
         } finally {
+            toCloseAfterRun.forEach(it -> {
+                try {
+                    it.close();
+                } catch (Exception _) {
+                    // ignore. If closing fails at this point there is nothing we can do
+                }
+            });
             finalizeLogger();
         }
 
@@ -108,17 +121,17 @@ public final class CLI {
      * Runs JPlag and returns the file the result has been written to.
      * @return The file containing the result
      * @throws ExitException If JPlag threw an exception
-     * @throws FileNotFoundException If the file could not be written
+     * @throws IOException If the file could not be written
      */
-    public File runJPlag() throws ExitException, FileNotFoundException {
-        File target = new File(getWritableFileName());
+    public Path runJPlag() throws ExitException, IOException {
+        Path target = Path.of(getWritableFileName()).toAbsolutePath();
 
-        JPlagOptionsBuilder optionsBuilder = new JPlagOptionsBuilder(this.inputHandler);
+        JPlagOptionsBuilder optionsBuilder = new JPlagOptionsBuilder(this.inputHandler, toCloseAfterRun::add);
         JPlagOptions options = optionsBuilder.buildOptions();
         JPlagResult result = JPlagRunner.runJPlag(options);
 
         OutputFileGenerator.generateJPlagResultFile(result, target);
-        OutputFileGenerator.generateCsvOutput(result, new File(getResultFileBaseName()), this.inputHandler.getCliOptions());
+        OutputFileGenerator.generateCsvOutput(result, Path.of(getResultFileBaseName()), this.inputHandler.getCliOptions());
 
         return target;
     }
@@ -137,13 +150,13 @@ public final class CLI {
      * @param resultFile is the result file to pass to the viewer. Can be null, if no result should be opened by default
      * @throws IOException If something went wrong with the internal server
      */
-    public void runViewer(File resultFile) throws IOException {
+    public void runViewer(Path resultFile) throws IOException {
         finalizeLogger(); // Prints the errors. The later finalizeLogger will print any errors logged after this point.
-        JPlagRunner.runInternalServer(resultFile, this.inputHandler.getCliOptions().advanced.port);
+        JPlagRunner.runInternalServer(resultFile, this.inputHandler.getCliOptions().advanced.port, this.inputHandler.getCliOptions().advanced.host);
     }
 
     private void selectModeAutomatically() throws IOException, ExitException {
-        List<File> inputs = this.getAllInputs();
+        List<Path> inputs = this.getAllInputs();
 
         if (inputs.isEmpty()) {
             this.runViewer(null);
@@ -151,8 +164,8 @@ public final class CLI {
         }
 
         // if the selected mode is auto and there is exactly one result file specified it is opened in the report viewer
-        if (inputs.size() == 1
-                && (inputs.getFirst().getName().endsWith(ZIP_FILE_EXTENSION) || inputs.getFirst().getName().endsWith(DEFAULT_FILE_EXTENSION))) {
+        if (inputs.size() == 1 && (inputs.getFirst().getFileSystem().toString().endsWith(ZIP_FILE_EXTENSION)
+                || inputs.getFirst().getFileName().endsWith(DEFAULT_FILE_EXTENSION))) {
             this.runViewer(inputs.getFirst());
             return;
         }
@@ -160,12 +173,12 @@ public final class CLI {
         this.runAndView();
     }
 
-    private List<File> getAllInputs() {
+    private List<Path> getAllInputs() {
         List<File> inputs = new ArrayList<>();
         inputs.addAll(List.of(this.inputHandler.getCliOptions().rootDirectory));
         inputs.addAll(List.of(this.inputHandler.getCliOptions().newDirectories));
         inputs.addAll(List.of(this.inputHandler.getCliOptions().oldDirectories));
-        return inputs;
+        return inputs.stream().map(File::toPath).toList();
     }
 
     private void finalizeLogger() {
@@ -228,6 +241,10 @@ public final class CLI {
         // This needs to be executed before any other code, as it changes the default behavior of the JVM for network
         // connections.
         System.setProperty("java.net.preferIPv4Stack", "true");
+
+        if (System.getenv().containsKey(JPLAG_MODULES_KEY)) {
+            LanguageLoader.loadModulesFromPath(System.getenv().get(JPLAG_MODULES_KEY));
+        }
 
         CLI cli = new CLI(args);
         if (cli.executeCliAndHandleErrors()) {
