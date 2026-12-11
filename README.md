@@ -44,6 +44,7 @@ All supported languages and their supported versions are listed below.
 | [Rust](https://www.rust-lang.org/)                     |                                                                                 1.60.0 | rust              |                               mature                                |  ANTLR 4  |
 | [Swift](https://www.swift.org)                         |                                                                                    5.4 | swift             |                                beta                                 |  ANTLR 4  |
 | [Scala](https://www.scala-lang.org)                    |                                                                                 2.13.8 | scala             |                               mature                                | Scalameta |
+| [Scala](https://www.scala-lang.org)                    |                                                                                 3 | scala             |                               alpha                                | ANTLR 4 |
 | [LLVM IR](https://llvm.org)                            |                                                                                     15 | llvmir            |                                beta                                 |  ANTLR 4  |
 | [Scheme](http://www.scheme-reports.org)                |                                                                                      ? | scheme            |                               legacy                                |  JavaCC   |
 | [EMF Metamodel](https://www.eclipse.org/modeling/emf/) |                                                                                 2.25.0 | emf               |                                beta                                 |    EMF    |
@@ -206,6 +207,7 @@ Languages:
   rlang
   rust
   scala
+  scala-antlr
   scheme
   scxml
   swift
