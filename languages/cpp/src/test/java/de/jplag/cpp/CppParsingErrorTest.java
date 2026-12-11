@@ -27,7 +27,7 @@ class CppParsingErrorTest {
     void reportsMissingDeclaratorInsteadOfNullPointerException() throws IOException {
         Path source = Files.writeString(temporaryDirectory.resolve("malformed.cpp"), "void f() { x x * 1; }\n");
 
-        ParsingException exception = assertThrows(ParsingException.class, () -> new CPPLanguage().parse(Set.of(source.toFile()), false));
+        ParsingException exception = assertThrows(ParsingException.class, () -> new CPPLanguage().parse(Set.of(source), false));
 
         assertTrue(exception.getMessage().contains(source.toString()));
         assertTrue(exception.getMessage().contains("cannot extract declarator at line 1:15"));
@@ -43,7 +43,7 @@ class CppParsingErrorTest {
         parser.translationUnit();
         assertTrue(parser.getNumberOfSyntaxErrors() > 0);
 
-        var tokens = new CPPLanguage().parse(Set.of(source.toFile()), false);
+        var tokens = new CPPLanguage().parse(Set.of(source), false);
         assertTrue(tokens.stream().anyMatch(token -> token.getType() == CPPTokenType.FUNCTION_BEGIN));
         assertTrue(tokens.stream().anyMatch(token -> token.getType() == CPPTokenType.ASSIGN));
     }
@@ -51,7 +51,7 @@ class CppParsingErrorTest {
     @Test
     void continuesParsingValidCpp() throws Exception {
         Path source = Files.writeString(temporaryDirectory.resolve("valid.cpp"), "void f() { int x = 0; x = x * 1; }\n");
-        var tokens = new CPPLanguage().parse(Set.of(source.toFile()), false);
+        var tokens = new CPPLanguage().parse(Set.of(source), false);
 
         assertTrue(tokens.stream().anyMatch(token -> token.getType() == CPPTokenType.FUNCTION_BEGIN));
         assertTrue(tokens.stream().anyMatch(token -> token.getType() == CPPTokenType.ASSIGN));
