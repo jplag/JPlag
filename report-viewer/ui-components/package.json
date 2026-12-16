@@ -23,7 +23,7 @@
     "test": "vitest --coverage"
   },
   "devDependencies": {
-    "@vue/test-utils": "^2.5.0",
+    "@vue/test-utils": "^2.6.0",
     "jsdom": "^31.0.1"
   }
 }
