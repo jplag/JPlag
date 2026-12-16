@@ -35,8 +35,8 @@ class ZipAsInputTest extends CliTest {
     @Test
     void singleZipInput() throws IOException, ExitException {
         JPlagOptions options = runCliForOptions(builder -> builder.with(CliArgument.SUBMISSION_DIRECTORIES, new String[] {testZip.toString()}));
-        assertEquals(1, options.submissionDirectories().size());
-        assertEquals("jar", options.submissionDirectories().iterator().next().getFileSystem().provider().getScheme());
+        assertEquals(1, options.submissionFileOptions().submissionDirectories().size());
+        assertEquals("jar", options.submissionFileOptions().submissionDirectories().iterator().next().getFileSystem().provider().getScheme());
     }
 
     @Override
