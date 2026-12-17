@@ -143,7 +143,7 @@
 
       <ScrollableComponent class="grow px-4 pt-2">
         <TextInformation label="Date of Execution" class="pb-1">{{
-          runInformation.dateOfExecution
+          new Date(runInformation._dateOfExecution).toDateString()
         }}</TextInformation>
         <TextInformation label="Tokenization Duration" class="pb-1"
           >{{ runInformation.tokenizationTime }} ms</TextInformation

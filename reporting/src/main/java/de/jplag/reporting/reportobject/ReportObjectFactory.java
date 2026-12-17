@@ -4,7 +4,6 @@ import static de.jplag.reporting.reportobject.mapper.SubmissionNameToIdMapper.bu
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -161,8 +160,8 @@ public class ReportObjectFactory {
     private void writeRunInformation(JPlagResult result) {
         List<FailedSubmission> failedSubmissions = result.getSubmissions().getInvalidSubmissions().stream()
                 .map(submission -> new FailedSubmission(submission.getName(), submission.getState())).toList();
-        RunInformation runInformation = new RunInformation(REPORT_VIEWER_VERSION, failedSubmissions, getDate(), result.getTokenizationDuration(),
-                result.getComparisonDuration(), result.getAllComparisons().size());
+        RunInformation runInformation = new RunInformation(REPORT_VIEWER_VERSION, failedSubmissions, new Date().getTime(),
+                result.getTokenizationDuration(), result.getComparisonDuration(), result.getAllComparisons().size());
         this.resultWriter.addJsonEntry(runInformation, RUN_INFORMATION_FILE_NAME);
     }
 
@@ -224,11 +223,5 @@ public class ReportObjectFactory {
         Set<Submission> secondSubmissions = comparisons.stream().map(JPlagComparison::secondSubmission).collect(Collectors.toSet());
         submissions.addAll(secondSubmissions);
         return submissions;
-    }
-
-    private String getDate() {
-        SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yy");
-        Date date = new Date();
-        return dateFormat.format(date);
     }
 }

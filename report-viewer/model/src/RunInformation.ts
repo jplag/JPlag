@@ -16,7 +16,7 @@ export interface FailedSubmission {
 export class RunInformation {
   _version: Version
   _failedSubmissions: FailedSubmission[]
-  _dateOfExecution: string
+  _dateOfExecution: number
   _tokenizationTime: number
   _comparisonTime: number
   _totalComparisons: number
@@ -24,7 +24,7 @@ export class RunInformation {
   constructor(
     version: Version,
     failedSubmissions: FailedSubmission[],
-    dateOfExecution: string,
+    dateOfExecution: number,
     tokenizationTime: number,
     comparisonTime: number,
     totalComparisons: number
@@ -43,7 +43,7 @@ export class RunInformation {
   get failedSubmissions(): FailedSubmission[] {
     return this._failedSubmissions
   }
-  get dateOfExecution(): string {
+  get dateOfExecution(): number {
     return this._dateOfExecution
   }
   get tokenizationTime(): number {
