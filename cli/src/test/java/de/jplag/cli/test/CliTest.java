@@ -165,7 +165,8 @@ public abstract class CliTest {
             cli.executeCli();
 
             CliInputHandler inputHandler = (CliInputHandler) inputHandlerField.get(cli);
-            JPlagOptionsBuilder optionsBuilder = new JPlagOptionsBuilder(inputHandler);
+            JPlagOptionsBuilder optionsBuilder = new JPlagOptionsBuilder(inputHandler, _ -> {
+            });
 
             String targetPath = (String) getWritableFileMethod.invoke(cli);
 

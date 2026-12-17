@@ -4,10 +4,10 @@
   "dependencies": {
     "@jplag/model": "../model",
     "@sgratzl/chartjs-chart-boxplot": "^4.4.5",
-    "chart.js": "^4.5.1",
+    "chart.js": "^4.6.1",
     "chartjs-chart-graph": "^4.3.5",
     "chartjs-plugin-datalabels": "^2.2.0",
-    "highlight.js": "^11.11.1",
+    "highlight.js": "^11.12.0",
     "vue-chartjs": "^5.3.4",
     "vue-draggable-next": "^2.3.0",
     "vue-virtual-scroller": "^3.0.5"
@@ -16,14 +16,14 @@
     "@fortawesome/free-solid-svg-icons": "^7.3.0",
     "@fortawesome/vue-fontawesome": "^3.3.3",
     "pinia": "^3.0.3",
-    "tailwindcss": "^4.3.3",
+    "tailwindcss": "^4.3.5",
     "vue": "^3.5.34"
   },
   "scripts": {
     "test": "vitest --coverage"
   },
   "devDependencies": {
-    "@vue/test-utils": "^2.5.0",
-    "jsdom": "^30.1.3"
+    "@vue/test-utils": "^2.6.0",
+    "jsdom": "^31.0.1"
   }
 }
