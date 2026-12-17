@@ -142,9 +142,12 @@
       <h2>Run Data:</h2>
 
       <ScrollableComponent class="grow px-4 pt-2">
-        <TextInformation label="Date of Execution" class="pb-1">{{
-          new Date(runInformation._dateOfExecution).toDateString()
-        }}</TextInformation>
+        <TextInformation label="Date of Execution" class="pb-1"
+          ><span>{{ getDateString(dateOfExecution) }}</span>
+          <span class="text-font/40">{{
+            getTimeZoneString(dateOfExecution)
+          }}</span></TextInformation
+        >
         <TextInformation label="Tokenization Duration" class="pb-1"
           >{{ runInformation.tokenizationTime }} ms</TextInformation
         >
@@ -189,6 +192,31 @@ const options = computed(() => reportStore().getCliOptions())
 const missingComparisons = computed(
   () => runInformation.value.totalComparisons - reportStore().includedComparisonCount()
 )
+
+const dateOfExecution = computed(() => new Date(runInformation.value.dateOfExecution))
+
+function getDateString(date: Date) {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec'
+  ]
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${months[date.getMonth()]} ${pad(date.getDate())} ${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function getTimeZoneString(date: Date) {
+  return date.toTimeString().slice(9)
+}
 
 onErrorCaptured((error) => {
   redirectOnError(error, 'Error displaying information:\n', 'OverviewView', 'Back to overview')

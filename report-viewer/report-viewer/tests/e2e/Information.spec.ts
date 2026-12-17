@@ -24,7 +24,7 @@ test('Test information page', async ({ page }) => {
   expect(runOptions).toMatch(/Min Token Match:[0-9]+/)
 
   const runData = await page.getByText('Run Data:Date of Execution:').textContent()
-  expect(runData).toMatch(/Date of Execution:[A-Z][a-z]{2} [A-Z][a-z]{2} [0-9]{1,2} [0-9]{1,4}/)
+  expect(runData).toMatch(/Date of Execution:[A-Z][a-z]{2} [0-9]{2} [0-9]{4} [0-9]{2}:[0-9]{2} GMT/)
   expect(runData).toMatch(/Tokenization Duration:[0-9]+ ms/)
   expect(runData).toMatch(/Comparison Duration:[0-9]+ ms/)
   expect(runData).toMatch(/Total Submissions:[0-9]+/)
