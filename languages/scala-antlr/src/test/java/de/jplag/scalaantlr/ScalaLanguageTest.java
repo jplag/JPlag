@@ -8,6 +8,8 @@ import static de.jplag.scalaantlr.ScalaTokenType.METHOD_BEGIN;
 import static de.jplag.scalaantlr.ScalaTokenType.METHOD_DEF;
 import static de.jplag.scalaantlr.ScalaTokenType.METHOD_END;
 
+import java.nio.file.Path;
+
 import de.jplag.testutils.LanguageModuleTest;
 import de.jplag.testutils.datacollector.TestDataCollector;
 import de.jplag.testutils.datacollector.TestSourceIgnoredLinesCollector;
@@ -32,6 +34,11 @@ public class ScalaLanguageTest extends LanguageModuleTest {
                 ARGUMENT, METHOD_END, CLASS_END);
 
         collector.addTokenPositionTests("tokenPositions");
+    }
+
+    @Override
+    protected Path getTestFileLocation() {
+        return Path.of("src/test/resources/de/jplag/scalaantlr/");
     }
 
     @Override
