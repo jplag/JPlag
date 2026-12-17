@@ -15,12 +15,13 @@ import java.util.stream.Stream;
 
 import de.jplag.cli.options.CliOptions;
 import de.jplag.cli.picocli.CliInputHandler;
-import de.jplag.clustering.ClusteringOptions;
-import de.jplag.clustering.Preprocessing;
 import de.jplag.frequency.FrequencyAnalysisOptions;
 import de.jplag.frequency.MatchWeightingFunction;
 import de.jplag.frequency.strategy.FrequencyAnalysisStrategy;
 import de.jplag.merging.MergingOptions;
+import de.jplag.options.ClusteringAlgorithm;
+import de.jplag.options.ClusteringConfiguration;
+import de.jplag.options.ClusteringPreprocessing;
 import de.jplag.options.JPlagOptions;
 import de.jplag.options.ParsingOptions;
 import de.jplag.options.ReportingOptions;
@@ -104,33 +105,45 @@ public class JPlagOptionsBuilder {
         return new ReportingOptions(this.cliOptions.shownComparisons);
     }
 
-    private ClusteringOptions getClusteringOptions() {
-        Preprocessing preprocessor = ClusteringOptions.DEFAULT_PREPROCESSOR;
-        double preprocessorPercentile = ClusteringOptions.DEFAULT_PREPROCESSOR_PERCENTILE;
-        double preprocessorThreshold = ClusteringOptions.DEFAULT_PREPROCESSOR_THRESHOLD;
+    private ClusteringConfiguration getClusteringOptions() {
+        if (cliOptions.clustering.disable) {
+            return new ClusteringConfiguration.Disabled();
+        }
+
+        ClusteringPreprocessing preprocessing = getClusterPreprocessing();
+
+        ClusteringAlgorithm algorithm = ClusteringConfiguration.DEFAULT.algorithm();
+
+        if (cliOptions.clustering.enabled.algorithm == ClusteringAlgorithm.Spectral.class) {
+            algorithm = new ClusteringAlgorithm.Spectral(cliOptions.clusterSpectralBandwidth, cliOptions.clusterSpectralNoise,
+                    cliOptions.clusterSpectralMinRuns, cliOptions.clusterSpectralMaxRuns, cliOptions.clusterSpectralKMeansIterations);
+        } else if (cliOptions.clustering.enabled.algorithm == ClusteringAlgorithm.Agglomerative.class) {
+            algorithm = new ClusteringAlgorithm.Agglomerative(cliOptions.clusterAgglomerativeThreshold,
+                    cliOptions.clusterAgglomerativeInterClusterSimilarity);
+        }
+
+        return new ClusteringConfiguration.Enabled(cliOptions.clustering.enabled.metric, algorithm, preprocessing);
+    }
+
+    private ClusteringPreprocessing getClusterPreprocessing() {
+        ClusteringPreprocessing preprocessing = ClusteringConfiguration.DEFAULT.preprocessing();
+
         if (this.cliOptions.clusterPreprocessingNone) {
-            preprocessor = Preprocessing.NONE;
+            preprocessing = new ClusteringPreprocessing.None();
         }
 
         if (this.cliOptions.clusterPreprocessingCdf) {
-            preprocessor = Preprocessing.CUMULATIVE_DISTRIBUTION_FUNCTION;
+            preprocessing = new ClusteringPreprocessing.Cdf();
         }
 
         if (this.cliOptions.clusterPreprocessingPercentile != 0) {
-            preprocessor = Preprocessing.PERCENTILE;
-            preprocessorPercentile = this.cliOptions.clusterPreprocessingPercentile;
+            preprocessing = new ClusteringPreprocessing.Percentile(cliOptions.clusterPreprocessingPercentile);
         }
 
         if (this.cliOptions.clusterPreprocessingThreshold != 0) {
-            preprocessor = Preprocessing.THRESHOLD;
-            preprocessorThreshold = this.cliOptions.clusterPreprocessingThreshold;
+            preprocessing = new ClusteringPreprocessing.Threshold(cliOptions.clusterPreprocessingThreshold);
         }
-
-        return new ClusteringOptions(this.cliOptions.clustering.enabled.metric, this.cliOptions.clusterSpectralBandwidth,
-                this.cliOptions.clusterSpectralNoise, this.cliOptions.clusterSpectralMinRuns, this.cliOptions.clusterSpectralMaxRuns,
-                this.cliOptions.clusterSpectralKMeansIterations, this.cliOptions.clusterAgglomerativeThreshold, preprocessor,
-                !this.cliOptions.clustering.disable, this.cliOptions.clustering.enabled.algorithm,
-                this.cliOptions.clusterAgglomerativeInterClusterSimilarity, preprocessorThreshold, preprocessorPercentile);
+        return preprocessing;
     }
 
     private MergingOptions getMergingOptions() {

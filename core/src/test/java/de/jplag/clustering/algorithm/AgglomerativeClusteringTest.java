@@ -9,7 +9,7 @@ class AgglomerativeClusteringTest {
     @Test
     void test() {
         for (ClusteringData testData : ClusteringData.values()) {
-            AgglomerativeClustering clustering = new AgglomerativeClustering(testData.getOptions());
+            GenericClusteringAlgorithm clustering = testData.getOptions().algorithm().initialize();
             Collection<Collection<Integer>> result = clustering.cluster(testData.getSimilarity());
             testData.assertValid(result);
         }

@@ -19,6 +19,7 @@ import de.jplag.Language;
 import de.jplag.LanguageLoader;
 import de.jplag.cli.CliException;
 import de.jplag.cli.options.CliOptions;
+import de.jplag.cli.options.DefaultProvider;
 import de.jplag.options.LanguageOption;
 import de.jplag.options.LanguageOptions;
 
@@ -87,6 +88,7 @@ public class CliInputHandler {
         cli.getHelpSectionMap().put(SECTION_KEY_SYNOPSIS, help -> help.synopsis(help.synopsisHeadingLength()) + generateDescription());
         cli.getHelpSectionMap().put(SECTION_KEY_DESCRIPTION_HEADING, _ -> OPTION_LIST_HEADING);
         cli.setAllowSubcommandsAsOptionParameters(true);
+        cli.setDefaultValueProvider(new DefaultProvider());
 
         return cli;
     }
