@@ -70,7 +70,7 @@ class RegressionSuiteTest {
         Map<Language, List<Dataset>> dataSetsByLanguage = testDescriptorFiles.stream().map(testDescriptorFile -> {
             try {
                 return JacksonUtils.createNewObjectMapper().readValue(testDescriptorFile, Dataset.class);
-            } catch (IOException e) {
+            } catch (IOException _) {
                 throw new IllegalStateException("The test descriptor " + testDescriptorFile.getName() + " is invalid.");
             }
         }).collect(Collectors.groupingBy(Dataset::language));

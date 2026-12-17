@@ -1,8 +1,8 @@
 package de.jplag.emf.model;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import de.jplag.ParsingException;
 import de.jplag.Token;
 import de.jplag.TokenPrinterUtils;
 import de.jplag.testutils.FileUtil;
@@ -34,7 +33,7 @@ class MinimalModelInstanceTest {
     private EmfLanguageOptions options;
 
     @BeforeEach
-    public void setUp() throws IOException {
+    void setUp() throws IOException {
         language = new EmfModelLanguage();
         options = (EmfLanguageOptions) language.getOptions();
         FileUtil.assertDirectory(BASE_PATH, TEST_SUBJECTS);
@@ -45,20 +44,17 @@ class MinimalModelInstanceTest {
     void testBookStoreInstances() throws IOException {
         List<Path> baseFiles = Files.list(BASE_PATH).toList();
         options.getMetamodelPathOption().setValue(METAMODEL_PATH.toString());
-        try {
+        assertDoesNotThrow(() -> {
             List<Token> tokens = language.parse(new HashSet<>(baseFiles), true);
             assertNotEquals(0, tokens.size());
             logger.debug(TokenPrinterUtils.printTokensByFile(tokens, file -> PathUtils.appendSuffix(file, EmfModelLanguage.VIEW_FILE_EXTENSION)));
-            logger.info("Parsed tokens: " + tokens);
+            logger.info("Parsed tokens: {}", tokens);
             assertEquals(7, tokens.size());
-        } catch (ParsingException e) {
-            fail("Parsing failed: " + e.getMessage(), e);
-        }
-
+        });
     }
 
     @AfterEach
-    public void tearDown() {
+    void tearDown() {
         FileUtil.clearFiles(BASE_PATH, EmfModelLanguage.VIEW_FILE_EXTENSION);
     }
 
