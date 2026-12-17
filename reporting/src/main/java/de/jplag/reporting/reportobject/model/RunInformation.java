@@ -14,6 +14,6 @@ import de.jplag.Version;
  * @param comparisonTime The time taken for comparison in milliseconds.
  * @param totalComparisons The total number of comparisons performed during the run.
  */
-public record RunInformation(Version version, List<FailedSubmission> failedSubmissions, String dateOfExecution, long tokenizationTime,
+public record RunInformation(Version version, List<FailedSubmission> failedSubmissions, long dateOfExecution, long tokenizationTime,
         long comparisonTime, int totalComparisons) {
 }
