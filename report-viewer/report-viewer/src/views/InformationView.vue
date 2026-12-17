@@ -143,10 +143,10 @@
 
       <ScrollableComponent class="grow px-4 pt-2">
         <TextInformation label="Date of Execution" class="pb-1"
-          ><span>{{ getDateString(dateOfExecution) }}</span>
-          <span class="text-font/40">{{
-            getTimeZoneString(dateOfExecution)
-          }}</span></TextInformation
+          ><span class="flex gap-1.5"
+            ><span>{{ getDateString(dateOfExecution) }}</span>
+            <span class="text-font/40">{{ getTimeZoneString(dateOfExecution) }}</span></span
+          ></TextInformation
         >
         <TextInformation label="Tokenization Duration" class="pb-1"
           >{{ runInformation.tokenizationTime }} ms</TextInformation
