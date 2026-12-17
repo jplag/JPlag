@@ -37,7 +37,7 @@
             type="checkbox"
             @change="(e) => setSkipMode((e.target as HTMLInputElement).checked)"
           />
-          <label>Skip Error Page in Dev Mode</label>
+          <label for="skip-page">Skip Error Page in Dev Mode</label>
         </span>
       </ContainerComponent>
     </div>
