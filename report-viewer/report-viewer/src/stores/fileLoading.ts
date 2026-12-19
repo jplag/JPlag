@@ -3,11 +3,19 @@ import { ReportFileHandler } from '@jplag/parser'
 
 export const REPORT_FILE_NAME = 'results.jplag'
 
+/**
+ * The local report file found by the last probe. It is kept so that the request that checked for the file
+ * is the only one: the next load uses this copy instead of fetching the file again.
+ */
+let probedLocalReportFile: Blob | null = null
+
 export async function loadReport(): Promise<void> {
   let reportFile: Blob | null = null
   let reportName: string = REPORT_FILE_NAME
-  if (await useLocalReportFileMode()) {
-    reportFile = await getLocalFile(REPORT_FILE_NAME)
+  const localReportFile = await findLocalReportFile()
+  if (localReportFile) {
+    reportFile = localReportFile
+    probedLocalReportFile = null
   } else if (import.meta.env.MODE == 'demo' || import.meta.env.MODE == 'dev-demo') {
     reportFile = await getLocalFile('example.jplag')
     reportName = 'progpedia.jplag'
@@ -44,13 +52,16 @@ async function getLocalFile(path: string): Promise<Blob | null> {
   }
 }
 
-async function useLocalReportFileMode() {
+async function findLocalReportFile(): Promise<Blob | null> {
+  if (probedLocalReportFile) {
+    return probedLocalReportFile
+  }
   try {
-    await getLocalFile(REPORT_FILE_NAME)
-    return true
+    probedLocalReportFile = await getLocalFile(REPORT_FILE_NAME)
+    return probedLocalReportFile
     /* eslint-disable @typescript-eslint/no-unused-vars */
   } catch (e) {
-    return false
+    return null
   }
   /* eslint-enable @typescript-eslint/no-unused-vars */
 }
@@ -64,5 +75,5 @@ function getQueryFileUrl() {
  * Checks whether the loadReport function is able to load a report
  */
 export async function canLoadFile() {
-  return (await useLocalReportFileMode()) || getQueryFileUrl() !== null
+  return (await findLocalReportFile()) !== null || getQueryFileUrl() !== null
 }
