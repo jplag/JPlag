@@ -4,7 +4,7 @@
     { "submissionId": "failed1", "submissionState": "TOO_SMALL" },
     { "submissionId": "failedTest", "submissionState": "CANNOT_PARSE" }
   ],
-  "dateOfExecution": "06/05/25",
+  "dateOfExecution": 10020003033,
   "tokenizationTime": 999,
   "comparisonTime": 471,
   "totalComparisons": 2145

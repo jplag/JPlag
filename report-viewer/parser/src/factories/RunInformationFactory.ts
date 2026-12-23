@@ -21,7 +21,7 @@ export class RunInformationFactory {
 interface ReportFormatRunInformation {
   version: ReportFormatVersion
   failedSubmissions: FailedSubmission[]
-  dateOfExecution: string
+  dateOfExecution: number
   tokenizationTime: number
   comparisonTime: number
   totalComparisons: number

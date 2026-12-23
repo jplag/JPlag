@@ -19,7 +19,7 @@ describe('Test JSON to Run Information', () => {
           submissionState: SubmissionState.CANNOT_PARSE
         }
       ],
-      _dateOfExecution: '06/05/25',
+      _dateOfExecution: 10020003033,
       _tokenizationTime: 999,
       _comparisonTime: 471,
       _totalComparisons: 2145
