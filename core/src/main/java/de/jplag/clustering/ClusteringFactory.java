@@ -5,7 +5,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,6 +15,7 @@ import de.jplag.clustering.algorithm.GenericClusteringAlgorithm;
 import de.jplag.logging.ProgressBar;
 import de.jplag.logging.ProgressBarLogger;
 import de.jplag.logging.ProgressBarType;
+import de.jplag.options.ClusteringConfiguration;
 
 /**
  * Runs the clustering according to an options object.
@@ -29,7 +29,7 @@ public class ClusteringFactory {
 
     private static final String CLUSTER_PATTERN = "avg similarity: {}, strength: {}, {} members: {}";
     private static final String CLUSTERING_RESULT = "{} clusters were found:";
-    private static final String CLUSTERING_PARAMETERS = "Calculating clusters via {} clustering with {} pre-processing...";
+    private static final String CLUSTERING_PARAMETERS = "Calculating clusters with configuration: {}";
     private static final String CLUSTERING_DISABLED = "Cluster calculation disabled (as requested)!";
 
     private static final Logger logger = LoggerFactory.getLogger(ClusteringFactory.class);
@@ -41,40 +41,34 @@ public class ClusteringFactory {
     /**
      * Performs clustering on the given comparisons using the specified options.
      * @param comparisons the collection of comparisons to cluster.
-     * @param options the clustering configuration.
+     * @param configuration the clustering configuration.
      * @return a list containing the clustering result, or an empty list if clustering is disabled or input is empty.
      */
-    public static List<ClusteringResult<Submission>> getClusterings(Collection<JPlagComparison> comparisons, ClusteringOptions options) {
+    public static List<ClusteringResult<Submission>> getClusterings(Collection<JPlagComparison> comparisons, ClusteringConfiguration configuration) {
         if (comparisons.isEmpty()) {
             return Collections.emptyList();
         }
 
-        if (!options.enabled()) {
+        if (!configuration.isEnabled()) {
             logger.warn(CLUSTERING_DISABLED);
             return Collections.emptyList();
         }
-        logger.info(CLUSTERING_PARAMETERS, options.algorithm(), options.preprocessor());
+        logger.info(CLUSTERING_PARAMETERS, configuration);
+
+        ClusteringConfiguration.Enabled enabledConfig = (ClusteringConfiguration.Enabled) configuration;
 
         ProgressBar progressBar = ProgressBarLogger.createProgressBar(ProgressBarType.CLUSTERING, 0);
 
-        // init algorithm
-        GenericClusteringAlgorithm clusteringAlgorithm = options.algorithm().create(options);
+        GenericClusteringAlgorithm clusteringAlgorithm = enabledConfig.algorithm().initialize();
 
-        // init preprocessor
-        Optional<ClusteringPreprocessor> preprocessor = options.preprocessor().constructPreprocessor(options);
-
-        if (preprocessor.isPresent()) {
-            // Package preprocessor into a clustering algorithm
-            clusteringAlgorithm = new PreprocessedClusteringAlgorithm(clusteringAlgorithm, preprocessor.orElseThrow());
+        if (enabledConfig.preprocessing().isEnabled()) {
+            clusteringAlgorithm = new PreprocessedClusteringAlgorithm(clusteringAlgorithm, enabledConfig.preprocessing().initialize());
         }
 
-        // init adapter
-        ClusteringAdapter adapter = new ClusteringAdapter(comparisons, options.similarityMetric());
+        ClusteringAdapter adapter = new ClusteringAdapter(comparisons, enabledConfig.similarityMetric());
 
-        // run clustering
         ClusteringResult<Submission> result = adapter.doClustering(clusteringAlgorithm);
 
-        // remove bad clusters
         result = removeBadClusters(result);
 
         progressBar.dispose();
