@@ -14,8 +14,8 @@ class RollingTokenHashTable {
      * Value combination is chosen such that the maximum possible hash value does not exceed Int.max. Computation formula
      * for maximum hash value is \sum from (i=0 to MAX_HASH_LENGTH - 1) with (HASH_MODULO - 1) * 2^i.
      */
-    private static final int MAX_HASH_LENGTH = 25;
-    private static final int HASH_MODULO = 64;
+    private static final int MAX_HASH_LENGTH = 21;
+    private static final int HASH_MODULO = 1024;
 
     /** Indicator that the subsequence should not be considered for comparison matching. */
     public static final int NO_HASH = -1;
@@ -78,7 +78,7 @@ class RollingTokenHashTable {
             if (windowStartIndex >= 0) {
                 if (hashedLength >= windowSize) {
                     subsequenceHashes[windowStartIndex] = hash;
-                    startIndexToSubsequenceHashesMap.computeIfAbsent(hash, key -> new ArrayList<>()).add(windowStartIndex);
+                    startIndexToSubsequenceHashesMap.computeIfAbsent(hash, _ -> new ArrayList<>()).add(windowStartIndex);
                 } else {
                     subsequenceHashes[windowStartIndex] = NO_HASH;
                 }
