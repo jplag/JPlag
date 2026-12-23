@@ -15,7 +15,7 @@
           alt="JPlag Logo"
         />
       </div>
-      <ContainerComponent class="mx-auto mt-10 w-fit max-w-5xl space-y-5 p-5">
+      <ContainerComponent class="mx-auto mt-10 flex w-fit max-w-5xl flex-col gap-2 p-5">
         <div class="space-y-2">
           <h3 class="text-2xl font-bold">There was an Error!</h3>
           <p class="text-xl">{{ message }}</p>
@@ -29,17 +29,28 @@
             {{ routerInfo }}
           </InteractableComponent>
         </RouterLink>
+
+        <span v-if="isDevMode">
+          <input
+            id="skip-page"
+            :checked="doSkip"
+            type="checkbox"
+            @change="(e) => setSkipMode((e.target as HTMLInputElement).checked)"
+          />
+          <label for="skip-page">Skip Error Page in Dev Mode</label>
+        </span>
       </ContainerComponent>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { router } from '@/router'
 import { uiStore } from '@/stores/uiStore'
 import { ContainerComponent, InteractableComponent } from '@jplag/ui-components/base'
-import { onErrorCaptured } from 'vue'
+import { onErrorCaptured, ref } from 'vue'
 
-defineProps({
+const props = defineProps({
   message: {
     type: String,
     required: true
@@ -63,4 +74,20 @@ onErrorCaptured((error) => {
   )
   return false
 })
+
+const SKIP_KEY = 'jplag:skip-error-page'
+
+const isDevMode = ref(import.meta.env.DEV)
+const doSkip = ref(localStorage.getItem(SKIP_KEY) === 'true')
+
+if (isDevMode.value && doSkip.value) {
+  console.warn(
+    `Auto redirected to ${props.to} for error ${props.message}\nTo turn this off: Delete ${SKIP_KEY} from the pages local storage`
+  )
+  void router.push({ name: props.to })
+}
+
+function setSkipMode(doSkip: boolean) {
+  localStorage.setItem(SKIP_KEY, doSkip + '')
+}
 </script>
