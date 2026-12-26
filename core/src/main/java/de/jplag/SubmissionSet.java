@@ -154,7 +154,7 @@ public class SubmissionSet {
         if (!successful) {
             if (baseCode.getState() == SubmissionState.TOO_SMALL) {
                 throw new BasecodeException("Basecode contains %d token(s), which is below the minimum match length (%d)!"
-                        .formatted(baseCode.getNumberOfTokens(), parsingOptions.minimumTokenMatch()));
+                        .formatted(baseCode.getNumberOfTokens(), parsingOptions.minimumMatchLength()));
             }
             throw new BasecodeException("Error while parsing the basecode submission!");
         }

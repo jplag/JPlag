@@ -32,7 +32,7 @@ public class CLanguage implements Language {
     }
 
     @Override
-    public int minimumTokenMatch() {
+    public int minimumMatchLength() {
         return 12;
     }
 

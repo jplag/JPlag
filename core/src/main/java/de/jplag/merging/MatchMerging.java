@@ -73,7 +73,7 @@ public class MatchMerging {
         int matchesBeforeMerging = globalMatches.size();
         mergeNeighbors(globalMatches, leftSubmission, rightSubmission);
         int matchesAfterMerging = globalMatches.size();
-        globalMatches = globalMatches.stream().filter(it -> it.minimumLength() >= parsingOptions.minimumTokenMatch()).toList();
+        globalMatches = globalMatches.stream().filter(it -> it.minimumLength() >= parsingOptions.minimumMatchLength()).toList();
         progressBar.step();
 
         if (matchesBeforeMerging - matchesAfterMerging >= mergingOptions.minimumRequiredMerges()) {

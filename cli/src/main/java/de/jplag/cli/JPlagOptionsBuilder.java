@@ -70,7 +70,7 @@ public class JPlagOptionsBuilder {
 
     private ParsingOptions getParsingOptions() throws CliException {
         List<String> suffixes = List.of(this.cliOptions.advanced.suffixes);
-        return new ParsingOptions(this.cliInputHandler.getSelectedLanguage(), this.cliOptions.minTokenMatch, suffixes, this.cliOptions.advanced.debug,
+        return new ParsingOptions(this.cliInputHandler.getSelectedLanguage(), this.cliOptions.minMatchLength, suffixes, this.cliOptions.advanced.debug,
                 this.cliOptions.normalize, this.cliOptions.advanced.analyzeComments, ParsingOptions.DEFAULT_SIMILARITY_METRIC,
                 this.cliOptions.advanced.similarityThreshold);
     }

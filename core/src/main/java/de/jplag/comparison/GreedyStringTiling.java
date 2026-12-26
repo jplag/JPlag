@@ -34,15 +34,15 @@ public class GreedyStringTiling {
 
     /**
      * Creates an instance of the Greedy String Tiling algorithm.
-     * @param options are the options, controlling algorithm parameters like minimum token match.
+     * @param options are the options, controlling algorithm parameters like minimum match length.
      * @param tokenValueMapper provides integer mappings for token sequences.
      */
     public GreedyStringTiling(JPlagOptions options, TokenSequenceMapper tokenValueMapper) {
         this.options = options;
-        // Ensures 1 <= neighborLength <= minimumTokenMatch
-        int minimumNeighborLength = Math.clamp(options.mergingOptions().minimumNeighborLength(), 1, options.parsingOptions().minimumTokenMatch());
+        // Ensures 1 <= neighborLength <= minimumMatchLength
+        int minimumNeighborLength = Math.clamp(options.mergingOptions().minimumNeighborLength(), 1, options.parsingOptions().minimumMatchLength());
 
-        this.minimumMatchLength = options.mergingOptions().enabled() ? minimumNeighborLength : options.parsingOptions().minimumTokenMatch();
+        this.minimumMatchLength = options.mergingOptions().enabled() ? minimumNeighborLength : options.parsingOptions().minimumMatchLength();
 
         this.tokenSequenceMapper = tokenValueMapper;
     }
@@ -146,7 +146,7 @@ public class GreedyStringTiling {
                 }
             }
             for (Match match : iterationMatches) {
-                if (match.minimumLength() < options.parsingOptions().minimumTokenMatch()) {
+                if (match.minimumLength() < options.parsingOptions().minimumMatchLength()) {
                     addMatchIfNotOverlapping(ignoredMatches, match);
                 } else {
                     addMatchIfNotOverlapping(globalMatches, match);

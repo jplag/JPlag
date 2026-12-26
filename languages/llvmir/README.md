@@ -25,9 +25,9 @@ To use the LLVM IR module, add the `-l llvmir` flag in the CLI, or use a `JPlagO
 We recommend using the [LLVM optimizer](https://llvm.org/docs/CommandGuide/opt.html) to optimize the LLVM IR code before using JPlag.
 In our tests, optimization level 1 showed the best results in plagiarism detection quality and should therefore, be used.
 
-### Minimum Token Match
+### Minimum Match Length
 
-It can be difficult to find a good value for the minimum token match because the range of possible candidates for low-level languages like the LLVM IR is much larger.
+It can be difficult to find a good value for the minimum match length because the range of possible candidates for low-level languages like the LLVM IR is much larger.
 Values can range between 60 and 70 for code compiled from C to more than 1000 for code compiled from C++.
 From our tests, we calculated a formula that depends on the average lines of code (avg. loc) to determine a value that should provide good results:
 

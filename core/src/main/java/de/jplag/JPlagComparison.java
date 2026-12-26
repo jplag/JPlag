@@ -8,7 +8,7 @@ import java.util.List;
  * @param firstSubmission is the first of the two submissions.
  * @param secondSubmission is the second of the two submissions.
  * @param matches is the unmodifiable list of all subsequence matches between the two submissions.
- * @param ignoredMatches is the unmodifiable list of ignored matches whose length is below the minimum token match
+ * @param ignoredMatches is the unmodifiable list of ignored matches whose length is below the minimum match length
  * threshold.
  * @param frequencyWeightedSimilarity the similarity score adjusted by match frequency weighting. Defaults to {@code -1}
  * when frequency analysis is not enabled.

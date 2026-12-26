@@ -35,7 +35,7 @@
               options.parsingOptions.language
             }}</TextInformation>
             <TextInformation label="Min Token Match">{{
-              options.parsingOptions.minimumTokenMatch
+              options.parsingOptions.minimumMatchLength
             }}</TextInformation>
             <TextInformation label="File Suffixes">{{
               options.parsingOptions.fileSuffixes.join(', ')

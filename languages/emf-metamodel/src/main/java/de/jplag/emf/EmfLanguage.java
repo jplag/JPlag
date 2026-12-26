@@ -49,7 +49,7 @@ public class EmfLanguage implements Language {
     }
 
     @Override
-    public int minimumTokenMatch() {
+    public int minimumMatchLength() {
         return 6;
     }
 

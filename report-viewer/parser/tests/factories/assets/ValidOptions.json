@@ -8,7 +8,7 @@
   },
   "parsingOptions": {
     "language": "java",
-    "minimumTokenMatch": 9,
+    "minimumMatchLength": 9,
     "fileSuffixes": [".java", ".JAVA"],
     "similarityMetric": "AVG",
     "similarityThreshold": 0.0

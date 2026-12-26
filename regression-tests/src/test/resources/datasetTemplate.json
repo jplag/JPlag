@@ -7,7 +7,7 @@
   "goldStandardFile": "(optional) Set to activate the gold standard test.",
   "options": {
     "_comment": "(optional) Provide to specify options for jplag",
-    "minimumTokenMatches": ["<integers> (optional) add additional minimum token matches to check for the dataset. 3 and 9 are always checked."],
+    "minimumMatchLengths": ["<integers> (optional) add additional minimum match lengths to check for the dataset. 3 and 9 are always checked."],
     "baseCodeDirectory": "(optional) here you can provide the name of the base code directory. The exact path will be resolved using the format"
   }
 }

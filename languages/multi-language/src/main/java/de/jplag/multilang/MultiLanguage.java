@@ -51,8 +51,8 @@ public class MultiLanguage implements Language {
     }
 
     @Override
-    public int minimumTokenMatch() {
-        return this.options.getLanguages().stream().mapToInt(Language::minimumTokenMatch).min().orElse(9);
+    public int minimumMatchLength() {
+        return this.options.getLanguages().stream().mapToInt(Language::minimumMatchLength).min().orElse(9);
     }
 
     @Override

@@ -11,7 +11,7 @@ import de.jplag.Language;
 /**
  * Options used to parse and compare submissions
  * @param language Language to use when parsing the submissions.
- * @param minimumTokenMatch Tunes the comparison sensitivity by adjusting the minimum token required to be counted as
+ * @param minimumMatchLength Tunes the comparison sensitivity by adjusting the minimum token required to be counted as
  * matching section. A smaller {@code <n>} increases the sensitivity but might lead to more false-positives.
  * @param fileSuffixes List of file extensions or custom suffixes that should be included.
  * @param debugParser If true, submissions that cannot be parsed will be stored in a separate directory.
@@ -24,8 +24,8 @@ import de.jplag.Language;
  * similarity below this threshold will be ignored. The default value of 0 allows all matches to be stored. This affects
  * which comparisons are stored and thus make it into the result object. See also {@link #similarityMetric()}.
  */
-public record ParsingOptions(Language language, Integer minimumTokenMatch, List<String> fileSuffixes, boolean debugParser, boolean normalize,
-        boolean analyzeComments, SimilarityMetric similarityMetric, double similarityThreshold) {
+public record ParsingOptions(Language language, Integer minimumMatchLength, List<String> fileSuffixes, boolean debugParser, boolean normalize,
+                             boolean analyzeComments, SimilarityMetric similarityMetric, double similarityThreshold) {
 
     /** Default value for the similarity metric. **/
     public static final SimilarityMetric DEFAULT_SIMILARITY_METRIC = SimilarityMetric.AVG;
@@ -37,7 +37,7 @@ public record ParsingOptions(Language language, Integer minimumTokenMatch, List<
     /**
      * Constructs a fully specified {@link ParsingOptions} instance.
      * @param language Language used for parsing submissions
-     * @param minimumTokenMatch Minimum number of matching tokens to consider a match
+     * @param minimumMatchLength Minimum number of matching tokens to consider a match
      * @param fileSuffixes List of file suffixes to include in the comparison
      * @param similarityMetric Metric to compute similarity threshold for comparisons
      * @param similarityThreshold Threshold below which comparisons are ignored
@@ -45,10 +45,10 @@ public record ParsingOptions(Language language, Integer minimumTokenMatch, List<
      * @param normalize Enables additional normalization mechanisms (language-dependent)
      * @param analyzeComments Whether to extract comments from submissions
      */
-    public ParsingOptions(Language language, Integer minimumTokenMatch, List<String> fileSuffixes, boolean debugParser, boolean normalize,
-            boolean analyzeComments, SimilarityMetric similarityMetric, double similarityThreshold) {
+    public ParsingOptions(Language language, Integer minimumMatchLength, List<String> fileSuffixes, boolean debugParser, boolean normalize,
+                          boolean analyzeComments, SimilarityMetric similarityMetric, double similarityThreshold) {
         this.language = language;
-        this.minimumTokenMatch = normalizeMinimumTokenMatch(minimumTokenMatch);
+        this.minimumMatchLength = normalizeMinimumMatchLength(minimumMatchLength);
         this.fileSuffixes = fileSuffixes == null || fileSuffixes.isEmpty() ? null : Collections.unmodifiableList(fileSuffixes);
         this.debugParser = debugParser;
         this.normalize = normalize;
@@ -66,12 +66,12 @@ public record ParsingOptions(Language language, Integer minimumTokenMatch, List<
     }
 
     @Override
-    public Integer minimumTokenMatch() {
+    public Integer minimumMatchLength() {
         var language = language();
-        if (minimumTokenMatch == null && language != null) {
-            return language.minimumTokenMatch();
+        if (minimumMatchLength == null && language != null) {
+            return language.minimumMatchLength();
         }
-        return minimumTokenMatch;
+        return minimumMatchLength;
     }
 
     /**
@@ -85,8 +85,8 @@ public record ParsingOptions(Language language, Integer minimumTokenMatch, List<
         return fileSuffixes == null ? Collections.emptyList() : Collections.unmodifiableList(fileSuffixes);
     }
 
-    private static Integer normalizeMinimumTokenMatch(Integer minimumTokenMatch) {
-        return minimumTokenMatch != null && minimumTokenMatch < 1 ? Integer.valueOf(1) : minimumTokenMatch;
+    private static Integer normalizeMinimumMatchLength(Integer minimumMatchLength) {
+        return minimumMatchLength != null && minimumMatchLength < 1 ? Integer.valueOf(1) : minimumMatchLength;
     }
 
     private static double normalizeSimilarityThreshold(double similarityThreshold) {

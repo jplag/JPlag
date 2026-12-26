@@ -29,7 +29,7 @@ public class TestLanguage implements Language {
     }
 
     @Override
-    public int minimumTokenMatch() {
+    public int minimumMatchLength() {
         return 8;
     }
 

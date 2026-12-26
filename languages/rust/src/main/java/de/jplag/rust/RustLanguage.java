@@ -32,7 +32,7 @@ public class RustLanguage implements Language {
     }
 
     @Override
-    public int minimumTokenMatch() {
+    public int minimumMatchLength() {
         return 8;
     }
 
