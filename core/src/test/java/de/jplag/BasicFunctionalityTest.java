@@ -30,11 +30,11 @@ class BasicFunctionalityTest extends TestBase {
     }
 
     @Test
-    @DisplayName("test submissions with a custom minimum token match")
+    @DisplayName("test submissions with a custom minimum match length")
     void testWithMinTokenMatch() throws ExitException {
         var expectedDistribution = new int[100];
         expectedDistribution[96] = 1;
-        JPlagResult result = runJPlag("SimpleDuplicate", it -> ParsingOptionsWith.minimumTokenMatch(it, 4));
+        JPlagResult result = runJPlag("SimpleDuplicate", it -> ParsingOptionsWith.minimumMatchLength(it, 4));
 
         assertEquals(2, result.getNumberOfSubmissions());
         assertEquals(1, result.getAllComparisons().size());
@@ -89,12 +89,12 @@ class BasicFunctionalityTest extends TestBase {
     }
 
     @Test
-    @DisplayName("test basic functionality for varying minimum token match values.")
-    void testHighMinimumTokenMatch() throws ExitException {
+    @DisplayName("test basic functionality for varying minimum match length values.")
+    void testHighMinimumMatchLength() throws ExitException {
         for (int i = 10; i < 50; i++) {
-            int minimumTokenMatch = i;
-            JPlagResult result = runJPlag("PartialPlagiarism", it -> ParsingOptionsWith.minimumTokenMatch(it, minimumTokenMatch));
-            if (minimumTokenMatch <= 12) {
+            int minimumMatchLength = i;
+            JPlagResult result = runJPlag("PartialPlagiarism", it -> ParsingOptionsWith.minimumMatchLength(it, minimumMatchLength));
+            if (minimumMatchLength <= 12) {
                 assertEquals(5, result.getNumberOfSubmissions());
                 assertEquals(10, result.getAllComparisons().size());
             } else {

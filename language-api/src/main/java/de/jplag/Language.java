@@ -44,7 +44,7 @@ public interface Language {
     /**
      * @return Minimum number of tokens required for a match.
      */
-    int minimumTokenMatch();
+    int minimumMatchLength();
 
     /**
      * @return The text to print when "-V" is specified

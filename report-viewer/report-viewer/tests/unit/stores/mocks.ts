@@ -77,7 +77,7 @@ const mockDistributions: DistributionMap = {
 }
 const mockOptions: CliOptions = {
   language: ParserLanguage.JAVA,
-  minimumTokenMatch: 9,
+  minimumMatchLength: 9,
   submissionDirectories: [String.raw`.\files`],
   oldSubmissionDirectories: ['old'],
   baseCodeSubmissionDirectory: '.',

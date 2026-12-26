@@ -27,15 +27,15 @@ public record DatasetRunConfiguration(JPlagOptions jPlagOptions, String identifi
         Options configuredOptions = dataset.options();
         List<DatasetRunConfiguration> result = new ArrayList<>();
 
-        for (int minimumTokenMatch : configuredOptions.getMinimumTokenMatches()) {
+        for (int minimumMatchLength : configuredOptions.getMinimumMatchLengths()) {
             Path baseCode = null;
             if (configuredOptions.baseCodeDirectory() != null) {
                 baseCode = dataset.format().getBaseCodeDirectory(dataset, configuredOptions.baseCodeDirectory());
             }
             JPlagOptions options = new JPlagOptions(new SubmissionFileOptions(dataset.getSourceDirectories(), Set.of(), baseCode),
-                    new ParsingOptions(dataset.language(), minimumTokenMatch, null, false, false, false, ParsingOptions.DEFAULT_SIMILARITY_METRIC,
+                    new ParsingOptions(dataset.language(), minimumMatchLength, null, false, false, false, ParsingOptions.DEFAULT_SIMILARITY_METRIC,
                             ParsingOptions.DEFAULT_SIMILARITY_THRESHOLD));
-            result.add(new DatasetRunConfiguration(options, String.format(IDENTIFIER_FORMAT, minimumTokenMatch)));
+            result.add(new DatasetRunConfiguration(options, String.format(IDENTIFIER_FORMAT, minimumMatchLength)));
         }
 
         return result;

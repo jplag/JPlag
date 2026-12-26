@@ -17,7 +17,7 @@ describe('Test JSON to Options', () => {
       },
       parsingOptions: {
         language: ParserLanguage.JAVA,
-        minimumTokenMatch: 9,
+        minimumMatchLength: 9,
         fileSuffixes: ['.java', '.JAVA'],
         similarityMetric: MetricJsonIdentifier.AVERAGE_SIMILARITY,
         similarityThreshold: 0.0

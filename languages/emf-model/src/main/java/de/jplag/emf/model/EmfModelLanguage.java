@@ -50,7 +50,7 @@ public class EmfModelLanguage extends EmfLanguage {
     }
 
     @Override
-    public int minimumTokenMatch() {
+    public int minimumMatchLength() {
         return 10;
     }
 

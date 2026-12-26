@@ -23,8 +23,8 @@ public record CliArgument<T>(String name, boolean isPositional) {
     /** Similarity threshold (m). */
     public static CliArgument<Double> SIMILARITY_THRESHOLD = new CliArgument<>("m", false);
 
-    /** Minimum token match count (t). */
-    public static CliArgument<Integer> MIN_TOKEN_MATCH = new CliArgument<>("t", false);
+    /** Minimum match length (t). */
+    public static CliArgument<Integer> MIN_MATCH_LENGTH = new CliArgument<>("t", false);
 
     /** Number of shown comparisons (n). */
     public static CliArgument<Integer> SHOWN_COMPARISONS = new CliArgument<>("n", false);

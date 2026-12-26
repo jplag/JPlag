@@ -27,7 +27,7 @@ class RollingTokenHashTable {
 
     /**
      * Generates a new subsequence hash lookup table. Performance is optimized to compute hashes in O(n).
-     * @param windowSize the size of the rolling subsequence (corresponds to the minimum token match value).
+     * @param windowSize the size of the rolling subsequence (corresponds to the minimum match length).
      * @param tokenSequence the values to hash over, which is an integer-based token sequence.
      * @param markedTokens denotes which values (meaning which tokens) are marked. Subsequences containing a marked value
      * obtain the {@link #NO_HASH} value, thus preventing them from being matched.

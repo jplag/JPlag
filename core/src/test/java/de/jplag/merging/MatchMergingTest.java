@@ -78,15 +78,15 @@ class MatchMergingTest extends TestBase {
     }
 
     @Test
-    @DisplayName("Test if merged matches exceed the minimum token match threshold.")
+    @DisplayName("Test if merged matches exceed the minimum match length threshold.")
     void testBufferRemoval() {
-        checkMatchLength(JPlagComparison::matches, options.parsingOptions().minimumTokenMatch(), comparisonsAfter);
+        checkMatchLength(JPlagComparison::matches, options.parsingOptions().minimumMatchLength(), comparisonsAfter);
     }
 
     @Test
-    @DisplayName("Test if original matches exceed the minimum token match threshold.")
+    @DisplayName("Test if original matches exceed the minimum match length threshold.")
     void testGSTMatches() {
-        checkMatchLength(JPlagComparison::matches, options.parsingOptions().minimumTokenMatch(), comparisonsBefore);
+        checkMatchLength(JPlagComparison::matches, options.parsingOptions().minimumMatchLength(), comparisonsBefore);
     }
 
     @Test
@@ -300,7 +300,7 @@ class MatchMergingTest extends TestBase {
     }
 
     private List<Match> mergeHandBuilt(MergingOptions mergingOptions, List<Match> handBuiltMatches) {
-        JPlagOptions unitOptions = ParsingOptionsWith.minimumTokenMatch(options, 1).withMergingOptions(mergingOptions);
+        JPlagOptions unitOptions = ParsingOptionsWith.minimumMatchLength(options, 1).withMergingOptions(mergingOptions);
         JPlagComparison comparison = new JPlagComparison(leftSubmission, rightSubmission, new ArrayList<>(handBuiltMatches), new ArrayList<>());
         JPlagResult result = new JPlagResult(List.of(comparison), submissionSet, 0L, 0L, unitOptions);
         return new MatchMerging(unitOptions.mergingOptions(), unitOptions.parsingOptions()).mergeMatchesOf(result).getAllComparisons().getFirst()

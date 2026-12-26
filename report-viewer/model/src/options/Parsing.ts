@@ -2,7 +2,7 @@ import { MetricJsonIdentifier } from '../MetricJsonIdentifier'
 
 export interface CliParsingOptions<L> {
   language: L
-  minimumTokenMatch: number
+  minimumMatchLength: number
   fileSuffixes: string[]
   similarityMetric: MetricJsonIdentifier
   similarityThreshold: number

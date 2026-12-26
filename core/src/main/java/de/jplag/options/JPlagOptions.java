@@ -55,7 +55,7 @@ public record JPlagOptions(SubmissionFileOptions submissionFileOptions, ParsingO
     /**
      * Constructs a fully specified {@link JPlagOptions} instance.
      * @param language Language used for parsing submissions
-     * @param minimumTokenMatch Minimum number of matching tokens to consider a match
+     * @param minimumMatchLength Minimum number of matching tokens to consider a match
      * @param submissionDirectories Directories of new submissions to check
      * @param oldSubmissionDirectories Directories of old submissions to compare against
      * @param baseCodeSubmissionDirectory Directory containing the base code submissions
@@ -74,14 +74,14 @@ public record JPlagOptions(SubmissionFileOptions submissionFileOptions, ParsingO
      * @deprecated non split up constructor
      */
     @Deprecated(since = "7.0.0", forRemoval = true)
-    public JPlagOptions(Language language, Integer minimumTokenMatch, Set<Path> submissionDirectories, Set<Path> oldSubmissionDirectories,
+    public JPlagOptions(Language language, Integer minimumMatchLength, Set<Path> submissionDirectories, Set<Path> oldSubmissionDirectories,
             Path baseCodeSubmissionDirectory, String subdirectoryName, List<String> fileSuffixes, String exclusionFileName,
             SimilarityMetric similarityMetric, double similarityThreshold, int maximumNumberOfComparisons, ClusteringOptions clusteringOptions,
             boolean debugParser, MergingOptions mergingOptions, boolean normalize, boolean analyzeComments,
             FrequencyAnalysisOptions frequencyAnalysisOptions) {
         this(new SubmissionFileOptions(submissionDirectories, oldSubmissionDirectories, baseCodeSubmissionDirectory, subdirectoryName,
                 exclusionFileName),
-                new ParsingOptions(language, minimumTokenMatch, fileSuffixes, debugParser, normalize, analyzeComments, similarityMetric,
+                new ParsingOptions(language, minimumMatchLength, fileSuffixes, debugParser, normalize, analyzeComments, similarityMetric,
                         similarityThreshold),
                 new ReportingOptions(maximumNumberOfComparisons), clusteringOptions, mergingOptions, frequencyAnalysisOptions);
     }

@@ -76,7 +76,7 @@
 
         <TextInformation label="Min Token Match" class="flex-auto">
           <template #default>
-            {{ reportStore().getCliOptions().parsingOptions.minimumTokenMatch }}
+            {{ reportStore().getCliOptions().parsingOptions.minimumMatchLength }}
           </template>
           <template #tooltip>
             <div class="text-sm whitespace-pre">

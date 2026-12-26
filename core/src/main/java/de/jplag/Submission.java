@@ -255,7 +255,7 @@ public class Submission implements Comparable<Submission> {
      */
     /* package-private */ boolean parse(ParsingOptions parsingOptions) throws LanguageException {
         this.language = parsingOptions.language();
-        int minimalTokens = parsingOptions.minimumTokenMatch();
+        int minimalTokens = parsingOptions.minimumMatchLength();
         parsedFiles = files == null ? Collections.emptyList() : files.stream().filter(file -> hasValidSuffix(parsingOptions, file)).toList();
         if (parsedFiles.isEmpty()) {
             logger.error("Nothing to parse for submission \"{}\"", name);

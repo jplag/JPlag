@@ -25,19 +25,19 @@ public final class ParsingOptionsWith {
      */
     public static JPlagOptions language(JPlagOptions options, Language language) {
         ParsingOptions p = options.parsingOptions();
-        return options.withParsingOptions(new ParsingOptions(language, p.minimumTokenMatch(), p.fileSuffixes(), p.debugParser(), p.normalize(),
+        return options.withParsingOptions(new ParsingOptions(language, p.minimumMatchLength(), p.fileSuffixes(), p.debugParser(), p.normalize(),
                 p.analyzeComments(), p.similarityMetric(), p.similarityThreshold()));
     }
 
     /**
-     * Returns a copy of the options with the given minimum token match.
+     * Returns a copy of the options with the given minimum match length.
      * @param options the original options
-     * @param minimumTokenMatch the new minimum token match
+     * @param minimumMatchLength the new minimum match length
      * @return the updated options
      */
-    public static JPlagOptions minimumTokenMatch(JPlagOptions options, Integer minimumTokenMatch) {
+    public static JPlagOptions minimumMatchLength(JPlagOptions options, Integer minimumMatchLength) {
         ParsingOptions p = options.parsingOptions();
-        return options.withParsingOptions(new ParsingOptions(p.language(), minimumTokenMatch, p.fileSuffixes(), p.debugParser(), p.normalize(),
+        return options.withParsingOptions(new ParsingOptions(p.language(), minimumMatchLength, p.fileSuffixes(), p.debugParser(), p.normalize(),
                 p.analyzeComments(), p.similarityMetric(), p.similarityThreshold()));
     }
 
@@ -49,7 +49,7 @@ public final class ParsingOptionsWith {
      */
     public static JPlagOptions fileSuffixes(JPlagOptions options, List<String> fileSuffixes) {
         ParsingOptions p = options.parsingOptions();
-        return options.withParsingOptions(new ParsingOptions(p.language(), p.minimumTokenMatch(), fileSuffixes, p.debugParser(), p.normalize(),
+        return options.withParsingOptions(new ParsingOptions(p.language(), p.minimumMatchLength(), fileSuffixes, p.debugParser(), p.normalize(),
                 p.analyzeComments(), p.similarityMetric(), p.similarityThreshold()));
     }
 
@@ -61,7 +61,7 @@ public final class ParsingOptionsWith {
      */
     public static JPlagOptions debugParser(JPlagOptions options, boolean debugParser) {
         ParsingOptions p = options.parsingOptions();
-        return options.withParsingOptions(new ParsingOptions(p.language(), p.minimumTokenMatch(), p.fileSuffixes(), debugParser, p.normalize(),
+        return options.withParsingOptions(new ParsingOptions(p.language(), p.minimumMatchLength(), p.fileSuffixes(), debugParser, p.normalize(),
                 p.analyzeComments(), p.similarityMetric(), p.similarityThreshold()));
     }
 
@@ -73,7 +73,7 @@ public final class ParsingOptionsWith {
      */
     public static JPlagOptions normalize(JPlagOptions options, boolean normalize) {
         ParsingOptions p = options.parsingOptions();
-        return options.withParsingOptions(new ParsingOptions(p.language(), p.minimumTokenMatch(), p.fileSuffixes(), p.debugParser(), normalize,
+        return options.withParsingOptions(new ParsingOptions(p.language(), p.minimumMatchLength(), p.fileSuffixes(), p.debugParser(), normalize,
                 p.analyzeComments(), p.similarityMetric(), p.similarityThreshold()));
     }
 
@@ -85,7 +85,7 @@ public final class ParsingOptionsWith {
      */
     public static JPlagOptions analyzeComments(JPlagOptions options, boolean analyzeComments) {
         ParsingOptions p = options.parsingOptions();
-        return options.withParsingOptions(new ParsingOptions(p.language(), p.minimumTokenMatch(), p.fileSuffixes(), p.debugParser(), p.normalize(),
+        return options.withParsingOptions(new ParsingOptions(p.language(), p.minimumMatchLength(), p.fileSuffixes(), p.debugParser(), p.normalize(),
                 analyzeComments, p.similarityMetric(), p.similarityThreshold()));
     }
 
@@ -97,7 +97,7 @@ public final class ParsingOptionsWith {
      */
     public static JPlagOptions similarityMetric(JPlagOptions options, SimilarityMetric similarityMetric) {
         ParsingOptions p = options.parsingOptions();
-        return options.withParsingOptions(new ParsingOptions(p.language(), p.minimumTokenMatch(), p.fileSuffixes(), p.debugParser(), p.normalize(),
+        return options.withParsingOptions(new ParsingOptions(p.language(), p.minimumMatchLength(), p.fileSuffixes(), p.debugParser(), p.normalize(),
                 p.analyzeComments(), similarityMetric, p.similarityThreshold()));
     }
 
@@ -109,7 +109,7 @@ public final class ParsingOptionsWith {
      */
     public static JPlagOptions similarityThreshold(JPlagOptions options, double similarityThreshold) {
         ParsingOptions p = options.parsingOptions();
-        return options.withParsingOptions(new ParsingOptions(p.language(), p.minimumTokenMatch(), p.fileSuffixes(), p.debugParser(), p.normalize(),
+        return options.withParsingOptions(new ParsingOptions(p.language(), p.minimumMatchLength(), p.fileSuffixes(), p.debugParser(), p.normalize(),
                 p.analyzeComments(), p.similarityMetric(), similarityThreshold));
     }
 }

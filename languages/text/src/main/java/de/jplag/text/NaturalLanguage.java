@@ -34,7 +34,7 @@ public class NaturalLanguage implements Language {
     }
 
     @Override
-    public int minimumTokenMatch() {
+    public int minimumMatchLength() {
         return 5;
     }
 

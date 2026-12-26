@@ -72,8 +72,8 @@ public class CliOptions implements Runnable {
      * Minimum tokens to count as matching (affects sensitivity).
      */
     @Option(names = {"-t",
-            "--min-tokens"}, description = "Tunes the comparison sensitivity by adjusting the minimum token required to be counted as a matching section. A smaller value increases the sensitivity but might lead to more false-positives.")
-    public Integer minTokenMatch = null;
+            "--min-tokens", "--min-match-length"}, description = "Tunes the comparison sensitivity by adjusting the minimum token required to be counted as a matching section. A smaller value increases the sensitivity but might lead to more false-positives.")
+    public Integer minMatchLength = null;
 
     /**
      * Maximum comparisons shown in the report (-1 means all).
